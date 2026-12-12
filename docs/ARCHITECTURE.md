@@ -111,11 +111,25 @@ The pick has to be one of the gifts and has to fit the budget. If it doesn't, we
 
 ## Server side
 
-- `lib/ai/client.ts` is the only file that talks to Anthropic. It has a 20 second timeout and retries once on rate limits, server errors or a timeout.
+- `lib/ai/client.ts` is the only file that talks to Anthropic. It exposes two functions, `callJson(schema, params)` and `streamText(params)`. `callJson` uses the API's structured output with the zod schema and validates the answer again before returning it. A bad answer throws an `AiOutputError` that says why (empty, invalid JSON, schema mismatch, refusal, truncated). It has a 20 second timeout and retries once on rate limits, server errors or a timeout.
+- The API no longer takes a temperature setting, so each character's style comes from its prompt alone.
 - Prompts live in `lib/prompts/` as plain functions that take input and return the system prompt and messages. They do no I/O, which makes them easy to test and tweak.
 - Models are set with env vars: `ANTHROPIC_MODEL` as the default, plus optional `ELF_MODEL` and `SANTA_MODEL`.
 - Inputs are validated, string lengths are capped, and there's a simple per-IP rate limit on the API routes.
 - Recipient data isn't logged.
+- `GET /api/health` reports that the server is up. It only calls Claude when asked with `?ai=1`, so routine checks cost nothing.
+
+## Mock AI mode
+
+With `AI_MOCK=1`, the client never calls Anthropic. It answers from sample data registered in `lib/ai/mock.ts`, and streams it in small chunks just like the real API. Tests can also make it time out, return broken JSON or cut a stream short, to exercise the fallbacks.
+
+All tests and CI run in this mode. The client refuses to start in mock mode on a production deployment.
+
+## Testing
+
+- Unit, prompt, component and route tests use Vitest. They sit next to the files they test.
+- Browser tests use Playwright against a production build in mock mode, with axe checking accessibility on each screen.
+- CI (GitHub Actions) runs formatting, lint, type checks, all tests and the browser tests on every push. `main` only accepts changes through pull requests that pass all of them.
 
 ## Replay mode
 
