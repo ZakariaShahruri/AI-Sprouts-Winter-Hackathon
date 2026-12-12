@@ -1,0 +1,163 @@
+# Architecture
+
+## Overview
+
+```
+Browser (Next.js client)
+  form -> workshop state -> debate stage -> Santa's verdict
+             |   ^ heckles and cheers
+             v   |
+         debate loop  ->  speech (browser TTS)
+   |                 |                    |
+   | POST            | POST, streamed x6  | POST
+   v                 v                    v
+/api/ideas        /api/elf            /api/santa      (server only, holds the API key)
+   \_________________|____________________/
+                     |
+              lib/ai/client  ->  Anthropic Messages API
+```
+
+The browser runs the debate and the server stays stateless. Every API route makes exactly one model call. The client keeps the transcript and decides whose turn it is. We went this way for a few reasons:
+
+- Heckles and cheers are just extra transcript entries between turns. No sessions or websockets needed.
+- If one turn fails, we retry that turn. The rest of the debate is fine.
+- The offline replay mode can stand in for the network layer behind the same interface.
+- Every request is short, so serverless time limits never come into it.
+
+## Client states
+
+```
+idle -> gatheringIdeas -> ideasReady -> debating -> judging -> verdict
+                                           ^  |
+                                 heckle / cheer (stays in debating)
+
+any step can fail -> error (retry, or switch to replay mode)
+verdict -> "ask again" -> gatheringIdeas, with the previous gifts excluded
+verdict -> "save" -> adds to the saved list, stays on verdict
+```
+
+## Data shapes
+
+Defined once with zod in `lib/schemas.ts`. The TypeScript types are inferred from the schemas.
+
+```ts
+Recipient {
+  name: string            // 1-40 chars, fictional
+  ageGroup: 'kid' | 'teen' | 'adult' | 'senior'
+  interests: string[]     // 1-8
+  budget: number          // 1-10000
+  vibe?: string           // up to 80 chars
+  notes?: string          // up to 200 chars
+}
+
+Gift {
+  id: string
+  name: string
+  description: string     // up to 160 chars
+  estimatedPrice: number
+  category: 'useful' | 'meaningful' | 'wild'
+  whyItFits: string       // up to 140 chars
+}
+
+ElfId = 'bolt' | 'holly' | 'jinx'
+
+TranscriptEntry =
+  | { kind: 'elf', elf: ElfId, text, mood, championGiftId, targets?: ElfId }
+  | { kind: 'heckle', text }               // up to 120 chars
+  | { kind: 'cheers', tally: Record<ElfId, number> }
+
+Verdict {
+  pickGiftId: string
+  reason: string
+  rulings: Record<ElfId, string>
+  crowdNote?: string
+  tagPoem: [string, string, string, string]
+  card: { priceRange, whereToFind, wrappingTip, pairsWellWith }
+  santaMood: 'delighted' | 'amused' | 'pondering'
+}
+```
+
+## API
+
+### POST /api/ideas
+
+Request: `{ recipient, exclude?: string[] }`
+Response: `{ gifts: Gift[] }`, 5 or 6 gifts with at least one per category.
+
+One model call with structured output. Anything priced over the budget is removed on the server. If fewer than four gifts are left, we ask once more with a stricter instruction. Returns 400 for a bad request and 502 if the model call fails twice.
+
+### POST /api/elf (streamed)
+
+Request: `{ elf, round, recipient, gifts, transcript }`
+Response: a plain text stream.
+
+The elf's line streams first. Then come a delimiter and one line of JSON:
+
+```
+I've run the numbers. The mug gets used twice a day... Holly, a scrapbook can't keep coffee warm.
+<<<META>>>{"mood":"smug","championGiftId":"g2","targets":"holly"}
+```
+
+The client shows everything before `<<<META>>>` as it arrives. It holds back the last few characters so half a delimiter never flashes on screen. Once the stream ends, the JSON is parsed. If it's missing or broken, the elf gets a neutral mood and we work out the champion gift by matching gift names in the text.
+
+We stream plain text instead of JSON so the bubbles can type out live. The trailer is small enough that losing it doesn't matter.
+
+### POST /api/santa
+
+Request: `{ recipient, gifts, transcript }`
+Response: `{ verdict }`
+
+The pick has to be one of the gifts and has to fit the budget. If it doesn't, we ask once more. If that also fails, we pick the in-budget gift with the most support (championed by elves plus cheers) and use a reason we wrote ourselves. Either way the user always gets a verdict.
+
+## Server side
+
+- `lib/ai/client.ts` is the only file that talks to Anthropic. It has a 20 second timeout and retries once on rate limits, server errors or a timeout.
+- Prompts live in `lib/prompts/` as plain functions that take input and return the system prompt and messages. They do no I/O, which makes them easy to test and tweak.
+- Models are set with env vars: `ANTHROPIC_MODEL` as the default, plus optional `ELF_MODEL` and `SANTA_MODEL`.
+- Inputs are validated, string lengths are capped, and there's a simple per-IP rate limit on the API routes.
+- Recipient data isn't logged.
+
+## Replay mode
+
+For each sample recipient, `lib/demo/` holds a full recorded session: ideas, six turns and a verdict. A `DataSource` interface has two implementations: the live one calls the API, and the replay one plays back recordings with fake typing speed.
+
+Replay mode switches on when the ideas request fails twice, when the browser is offline, when the URL has `?demo=1`, or when `NEXT_PUBLIC_FORCE_DEMO_MODE=true`. A banner says it's on. Heckles still get a reaction, from a small set of prewritten lines.
+
+## Folder layout
+
+```
+app/
+  layout.tsx, page.tsx
+  api/ideas/route.ts
+  api/elf/route.ts
+  api/santa/route.ts
+components/
+  workshop/   form, presets, interest chips, budget input
+  ideas/      idea cards
+  debate/     stage, elf avatar, bubble, typing indicator, heckle bar, cheers
+  verdict/    Santa's reveal, rulings, gift tag, gift card
+  list/       saved list
+  ui/         shared bits: buttons, snow, mute toggle, error banner
+hooks/        useWorkshop, useDebate, useSpeech, useGiftList
+lib/
+  ai/         model client
+  prompts/    ideas, elf, santa
+  schemas.ts
+  characters.ts   one source of truth for each character
+  budget.ts
+  stream.ts       splits the streamed text from the meta trailer
+  demo/           recorded sessions and the replay data source
+  presets.ts
+```
+
+## When things go wrong
+
+| What fails | What happens |
+|---|---|
+| Form input is invalid | Inline message, submit stays disabled |
+| Ideas request fails | One automatic retry, then an error with "try again" or "use replay mode" |
+| An elf turn dies halfway | Partial text stays, with a retry button on that bubble. The debate can carry on without it. |
+| Meta trailer is missing | Neutral mood, champion guessed from the text |
+| Santa fails | Retry, then the fallback pick |
+| No speech support | Mute button is hidden, nothing else changes |
+| Something throws while rendering | Error boundary with a reset button |

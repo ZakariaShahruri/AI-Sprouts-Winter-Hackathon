@@ -1,0 +1,51 @@
+# Santa's Workshop Gift Finder
+
+Three elves argue about what to get someone for Christmas, and Santa settles it.
+
+You describe a (made up) person and a budget. Claude comes up with gift ideas that fit, then three elves, each with their own opinion about what makes a good gift, debate them live. You can shout from the gallery or cheer for an elf while they argue. At the end Santa gives each elf his ruling, picks the gift and writes it a gift tag.
+
+Built for the AI Sprouts Winter Hackathon by Zakaria Shahruri and Salina Giri.
+
+## The elves
+
+- **Bolt** is the practical one. If it won't get used every week, he isn't interested.
+- **Holly** is the sentimental one. She wants a gift with a story behind it.
+- **Jinx** is the chaotic one. He wants the gift that makes everyone in the room gasp.
+- **Santa** listens to all three and makes the call.
+
+More about them in [docs/CHARACTERS.md](docs/CHARACTERS.md).
+
+## Running it locally
+
+You need Node 20+ and an Anthropic API key.
+
+```bash
+npm install
+cp .env.example .env.local   # then put your key in ANTHROPIC_API_KEY
+npm run dev
+```
+
+Open http://localhost:3000. Without a key or internet connection the app falls back to replaying recorded sessions for the sample recipients.
+
+## How it works
+
+Each elf is its own Claude call with its own personality, and they all read the same running transcript, so they actually respond to each other. The gift ideas and Santa's verdict come back as structured data that we validate before showing it, and the server makes sure nothing goes over budget. The details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Built with
+
+Next.js, TypeScript, Tailwind CSS, the Claude API, zod, and Vercel for hosting.
+
+## Credits
+
+The elf and Santa illustrations are our own. Third-party libraries and their licences:
+
+| Library | Licence |
+|---|---|
+| Next.js | MIT |
+| Tailwind CSS | MIT |
+| Anthropic TypeScript SDK | MIT |
+| zod | MIT |
+
+(This list gets updated as we add things.)
+
+All recipients in the app are fictional.
