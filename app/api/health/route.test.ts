@@ -20,9 +20,18 @@ afterEach(() => {
   resetMock();
 });
 
+const aiRequest = () => new Request("http://localhost/api/health?ai=1");
+
 describe("GET /api/health", () => {
+  it("answers without calling the model when ai=1 is missing", async () => {
+    setMockOptions({ failure: "timeout" });
+    const response = await GET(new Request("http://localhost/api/health"));
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ ok: true });
+  });
+
   it("returns the mock line", async () => {
-    const response = await GET();
+    const response = await GET(aiRequest());
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       ok: true,
@@ -32,14 +41,14 @@ describe("GET /api/health", () => {
 
   it("returns 502 with no details when the model output is bad", async () => {
     setMockOptions({ failure: "invalid-json" });
-    const response = await GET();
+    const response = await GET(aiRequest());
     expect(response.status).toBe(502);
     await expect(response.json()).resolves.toEqual({ ok: false });
   });
 
   it("returns 502 when the model call times out", async () => {
     setMockOptions({ failure: "timeout" });
-    const response = await GET();
+    const response = await GET(aiRequest());
     expect(response.status).toBe(502);
     await expect(response.json()).resolves.toEqual({ ok: false });
   });

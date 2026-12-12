@@ -10,16 +10,20 @@ const SYSTEM_PROMPT =
 const USER_PROMPT =
   'Give one short, cheerful sentence that includes "ho ho ho".';
 
-export async function GET(): Promise<Response> {
+// The model is only called with ?ai=1, so casual hits never spend API credit.
+export async function GET(request: Request): Promise<Response> {
   // Run on every request, never at build time.
   await connection();
+
+  const wantsAi = new URL(request.url).searchParams.get("ai") === "1";
+  if (!wantsAi) return Response.json({ ok: true });
 
   try {
     const { line } = await callJson(HealthLineSchema, {
       role: "health",
       system: SYSTEM_PROMPT,
       messages: [{ role: "user", content: USER_PROMPT }],
-      maxTokens: 60,
+      maxTokens: 300,
       mockKey: "health",
     });
     return Response.json({ ok: true, line });

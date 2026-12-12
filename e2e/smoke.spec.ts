@@ -15,7 +15,7 @@ test("home page loads with the heading and passes axe", async ({ page }) => {
 });
 
 test("health route answers with the mock line", async ({ request }) => {
-  const response = await request.get("/api/health");
+  const response = await request.get("/api/health?ai=1");
   expect(response.status()).toBe(200);
   expect(await response.json()).toEqual({
     ok: true,
