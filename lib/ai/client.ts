@@ -28,11 +28,7 @@ export type AiParams = {
 };
 
 export type AiOutputFailure =
-  | "empty"
-  | "invalid-json"
-  | "schema-mismatch"
-  | "refusal"
-  | "truncated";
+  "empty" | "invalid-json" | "schema-mismatch" | "refusal" | "truncated";
 
 /** The model answered, but not with output we can use. */
 export class AiOutputError extends Error {
@@ -55,7 +51,7 @@ function getAnthropic(): Anthropic {
   return anthropic;
 }
 
-function useMock(): boolean {
+function shouldUseMock(): boolean {
   assertMockModeAllowed();
   return isMockMode();
 }
@@ -93,7 +89,8 @@ async function completeJsonText<T>(
   schema: ZodType<T>,
   params: AiParams,
 ): Promise<string> {
-  if (useMock()) return mockCompleteJsonText(params.mockKey, params.signal);
+  if (shouldUseMock())
+    return mockCompleteJsonText(params.mockKey, params.signal);
 
   const message = await getAnthropic().messages.create(
     {
@@ -140,6 +137,6 @@ async function* streamFromAnthropic(params: AiParams): AsyncGenerator<string> {
 
 /** Streams the model's reply as text deltas. */
 export function streamText(params: AiParams): AsyncIterable<string> {
-  if (useMock()) return mockStreamText(params.mockKey, params.signal);
+  if (shouldUseMock()) return mockStreamText(params.mockKey, params.signal);
   return streamFromAnthropic(params);
 }

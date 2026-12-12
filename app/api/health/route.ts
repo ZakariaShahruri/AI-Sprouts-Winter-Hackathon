@@ -6,7 +6,7 @@ import { callJson } from "@/lib/ai/client";
 const HealthLineSchema = z.object({ line: z.string().min(1).max(200) });
 
 const SYSTEM_PROMPT =
-  "You are Santa Claus. Reply with JSON only, shaped as {\"line\": string}.";
+  'You are Santa Claus. Reply with JSON only, shaped as {"line": string}.';
 const USER_PROMPT =
   'Give one short, cheerful sentence that includes "ho ho ho".';
 

@@ -1,4 +1,7 @@
-import { APIConnectionTimeoutError, APIUserAbortError } from "@anthropic-ai/sdk";
+import {
+  APIConnectionTimeoutError,
+  APIUserAbortError,
+} from "@anthropic-ai/sdk";
 
 /**
  * Mock AI mode, used when AI_MOCK=1 (local dev, CI and e2e tests).

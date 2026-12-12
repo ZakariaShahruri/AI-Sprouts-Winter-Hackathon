@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Lab | Santa's Workshop Gift Finder",
@@ -18,7 +19,7 @@ export default function LabIndex() {
         <ul>
           {LAB_PAGES.map((page) => (
             <li key={page.href}>
-              <a href={page.href}>{page.title}</a>
+              <Link href={page.href}>{page.title}</Link>
             </li>
           ))}
         </ul>
