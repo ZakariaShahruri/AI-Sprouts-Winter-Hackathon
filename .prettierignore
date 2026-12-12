@@ -1,0 +1,13 @@
+.next/
+out/
+build/
+coverage/
+playwright-report/
+test-results/
+node_modules/
+package-lock.json
+next-env.d.ts
+
+# read-only project docs, formatted by hand
+README.md
+docs/
