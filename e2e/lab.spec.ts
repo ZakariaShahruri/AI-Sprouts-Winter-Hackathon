@@ -7,6 +7,7 @@ const EXPECTED_PAGES = [
   "/lab/directions/courtroom",
   "/lab/avatar",
   "/lab/contracts",
+  "/lab/intake",
 ];
 
 function collectConsoleErrors(page: Page): string[] {
