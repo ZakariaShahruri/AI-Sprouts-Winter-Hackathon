@@ -22,7 +22,7 @@ export const flags: Flags = Object.freeze({
   interview: true,
   familyMode: false,
   budgetAudit: true,
-  liveGallery: false,
+  liveGallery: true,
   sound: false,
   rivalry: true,
 });

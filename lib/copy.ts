@@ -189,6 +189,20 @@ export const copy = {
   rivalry: {
     label: "Wins this season:",
   },
+  gallery: {
+    joinHeading: "Join the gallery",
+    joinHint: "Scan to heckle and applaud from your phone",
+    pageHeading: "The public gallery",
+    pageIntro: "Shout at the court or applaud your favourite counsel.",
+    heckleLabel: "Shout from the gallery",
+    hecklePlaceholder: "Order, order...",
+    heckleSend: "Shout it",
+    heckleSent: "The court heard you.",
+    cheerHeading: "Applaud counsel",
+    cheerSent: "Applause noted.",
+    failed: "The gallery doors are stuck. Try again in a moment.",
+    refused: "Keep it family friendly, please.",
+  },
   interview: {
     heading: "Holly has a question or two",
     intro: "Before the elves search, Holly would like a word.",

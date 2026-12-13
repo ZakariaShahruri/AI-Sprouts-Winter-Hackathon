@@ -23,6 +23,7 @@ describe("flags", () => {
     const finished = new Set([
       "budgetAudit",
       "interview",
+      "liveGallery",
       "rivalry",
       "shareLink",
       "sketch",
