@@ -106,6 +106,39 @@ export function speak(who: CharacterId, text: string): void {
   }
 }
 
+const IDLE_POLL_MS = 250;
+
+function speechBusy(): boolean {
+  if (!isSpeechSupported() || !isReadAloudOn()) return false;
+  try {
+    return window.speechSynthesis.speaking || window.speechSynthesis.pending;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Resolves once nothing is speaking: at once when read aloud is off, and
+ * at once on abort. Never rejects.
+ */
+export function whenSpeechIdle(signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal?.aborted || !speechBusy()) {
+      resolve();
+      return;
+    }
+    const finish = () => {
+      window.clearInterval(timer);
+      signal?.removeEventListener("abort", finish);
+      resolve();
+    };
+    const timer = window.setInterval(() => {
+      if (!speechBusy()) finish();
+    }, IDLE_POLL_MS);
+    signal?.addEventListener("abort", finish, { once: true });
+  });
+}
+
 /** Stops the current line and empties the queue. */
 export function cancelSpeech(): void {
   if (!isSpeechSupported()) return;
