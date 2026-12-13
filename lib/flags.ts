@@ -19,7 +19,7 @@ export const flags: Flags = Object.freeze({
   appeal: false,
   shareLink: true,
   sketch: true,
-  interview: false,
+  interview: true,
   familyMode: false,
   budgetAudit: true,
   liveGallery: false,

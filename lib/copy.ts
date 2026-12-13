@@ -189,6 +189,14 @@ export const copy = {
   rivalry: {
     label: "Wins this season:",
   },
+  interview: {
+    heading: "Holly has a question or two",
+    intro: "Before the elves search, Holly would like a word.",
+    answerLabel: "Your answer",
+    loading: "Holly is sharpening her pencil...",
+    skip: "Skip the interview",
+    continue: "Continue to the exhibits",
+  },
   sound: {
     mute: "Mute the elves",
     unmute: "Let the elves speak",
