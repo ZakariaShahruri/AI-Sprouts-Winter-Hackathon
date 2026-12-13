@@ -133,15 +133,15 @@ function cheersRule(
 ): string | undefined {
   const tally = latestTally(transcript);
   if (!tally) return undefined;
-  return `The crowd's cheers so far: ${formatTally(tally)}. You may brag or sulk about the count.`;
+  return `The crowd's cheers so far: ${formatTally(tally)}. React to the count in a few words: brag if you lead, sulk if you trail.`;
 }
 
 function metaRule(elf: ElfId): string {
   const moods = CHARACTERS[elf].moods.join(", ");
   const rivals = rivalsOf(elf).join('" or "');
   return [
-    `After your lines, start a new line with exactly ${META_DELIMITER} followed straight away by one line of JSON and nothing after it:`,
-    `{"mood":"<your mood>","championGiftId":"<gift id>","targets":"<rival>"}`,
+    `After your lines, start a new line with exactly ${META_DELIMITER} and put one line of JSON right after it on the same line, with nothing after it:`,
+    `${META_DELIMITER}{"mood":"<your mood>","championGiftId":"<gift id>","targets":"<rival>"}`,
     `- mood is one of: ${moods}.`,
     `- championGiftId is the id (in quotes in the list) of the one gift you backed.`,
     `- targets is "${rivals}", the rival you answered most. Leave the key out if you answered nobody.`,
@@ -151,6 +151,8 @@ function metaRule(elf: ElfId): string {
 function turnRules(request: ElfTurnRequest): string {
   const rules = [
     "Champion exactly one gift from the list. Name it by its name, never by its id.",
+    "Use at most one catchphrase this turn, and never reuse a line or joke you already said in the debate.",
+    "Tease the other elves, never the person receiving the gift.",
     roundRule(request),
     heckleRule(request.transcript),
     cheersRule(request.transcript),

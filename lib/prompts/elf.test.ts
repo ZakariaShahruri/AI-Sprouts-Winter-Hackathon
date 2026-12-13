@@ -123,7 +123,7 @@ describe("buildElfPrompt", () => {
   it("includes the cheers tally", () => {
     const { user } = buildElfPrompt(request("jinx", 2, transcript.slice(0, 6)));
     expect(user).toContain("Bolt 1, Holly 3, Jinx 5");
-    expect(user).toMatch(/brag or sulk/);
+    expect(user).toMatch(/brag if you lead, sulk if you trail/);
   });
 
   it("requires an attack on a rival by name in round 2 only", () => {
@@ -143,6 +143,8 @@ describe("buildElfPrompt", () => {
     expect(user).toContain("Champion exactly one gift");
     expect(user).toContain("2 to 4 sentences");
     expect(user).toContain(`under ${ELF_TEXT_MAX} characters`);
+    expect(user).toContain("never reuse a line or joke");
+    expect(user).toContain("never the person receiving the gift");
   });
 
   it.each(ELF_IDS)(
