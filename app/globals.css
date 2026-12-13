@@ -268,7 +268,8 @@
   rotate: -8deg;
 }
 
-/* Santa's reveal and deliberation. Transform and opacity only. */
+/* Santa's reveal and deliberation. Transform only on text, so contrast
+   holds at every frame (axe can run mid-animation). */
 @keyframes reveal-shake {
   0%,
   100% {
@@ -308,38 +309,31 @@
 
 @keyframes reveal-bang {
   0% {
-    opacity: 0;
-    transform: scale(0.4) rotate(-12deg);
+    transform: scale(0) rotate(-12deg);
   }
   30% {
-    opacity: 1;
     transform: scale(1.15) rotate(-8deg);
   }
   100% {
-    opacity: 0;
     transform: scale(1) rotate(-8deg);
   }
 }
 
 @keyframes reveal-stamp {
   0% {
-    opacity: 0;
     transform: scale(1.8) rotate(-3deg);
   }
   60% {
-    opacity: 1;
     transform: scale(0.96) rotate(0deg);
   }
   100% {
-    opacity: 1;
     transform: none;
   }
 }
 
 @keyframes reveal-enter {
   from {
-    opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
