@@ -10,14 +10,14 @@ import {
 
 describe("resolveModel", () => {
   it("falls back to the default model when nothing is set", () => {
-    expect(DEFAULT_MODEL).toBe("claude-sonnet-5-5");
+    expect(DEFAULT_MODEL).toBe("gpt-6.2-sol");
     for (const role of ["ideas", "elf", "santa", "health"] as const) {
       expect(resolveModel(role, {})).toBe(DEFAULT_MODEL);
     }
   });
 
-  it("uses ANTHROPIC_MODEL for every role without an override", () => {
-    const env = { ANTHROPIC_MODEL: "model-main" };
+  it("uses OPENAI_MODEL for every role without an override", () => {
+    const env = { OPENAI_MODEL: "model-main" };
     for (const role of ["ideas", "elf", "santa", "health"] as const) {
       expect(resolveModel(role, env)).toBe("model-main");
     }
@@ -25,7 +25,7 @@ describe("resolveModel", () => {
 
   it("uses ELF_MODEL only for elves and SANTA_MODEL only for Santa", () => {
     const env = {
-      ANTHROPIC_MODEL: "model-main",
+      OPENAI_MODEL: "model-main",
       ELF_MODEL: "model-elf",
       SANTA_MODEL: "model-santa",
     };
@@ -36,7 +36,7 @@ describe("resolveModel", () => {
   });
 
   it("treats empty or blank values as unset", () => {
-    const env = { ANTHROPIC_MODEL: "", ELF_MODEL: "  ", SANTA_MODEL: "" };
+    const env = { OPENAI_MODEL: "", ELF_MODEL: "  ", SANTA_MODEL: "" };
     expect(resolveModel("elf", env)).toBe(DEFAULT_MODEL);
     expect(resolveModel("santa", env)).toBe(DEFAULT_MODEL);
   });

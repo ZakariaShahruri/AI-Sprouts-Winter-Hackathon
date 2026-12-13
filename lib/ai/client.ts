@@ -1,7 +1,7 @@
 import "server-only";
 
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import OpenAI from "openai";
+import { zodTextFormat } from "openai/helpers/zod";
 import type { ZodType } from "zod";
 
 import {
@@ -18,8 +18,8 @@ export type AiParams = {
   messages: { role: "user" | "assistant"; content: string }[];
   maxTokens: number;
   /**
-   * Accepted for forward compatibility but not sent: the SDK's API version
-   * (2026-10-21) no longer takes sampling parameters.
+   * Accepted for forward compatibility but not sent: reasoning models reject
+   * sampling parameters.
    */
   temperature?: number;
   signal?: AbortSignal;
@@ -44,11 +44,11 @@ export class AiOutputError extends Error {
 // Fail at startup if mock mode is switched on in production.
 assertMockModeAllowed();
 
-let anthropic: Anthropic | undefined;
+let openai: OpenAI | undefined;
 
-function getAnthropic(): Anthropic {
-  anthropic ??= new Anthropic();
-  return anthropic;
+function getOpenAI(): OpenAI {
+  openai ??= new OpenAI();
+  return openai;
 }
 
 function shouldUseMock(): boolean {
@@ -57,16 +57,16 @@ function shouldUseMock(): boolean {
 }
 
 /** Per-request options. Timeouts and retries get tuned here in Stage 3. */
-function requestOptions(params: AiParams): Anthropic.RequestOptions {
+function requestOptions(params: AiParams): OpenAI.RequestOptions {
   return { signal: params.signal };
 }
 
 function baseRequest(params: AiParams) {
   return {
     model: resolveModel(params.role),
-    max_tokens: params.maxTokens,
-    system: params.system,
-    messages: params.messages,
+    max_output_tokens: params.maxTokens,
+    instructions: params.system,
+    input: params.messages,
   };
 }
 
@@ -85,6 +85,31 @@ function parseJsonOutput<T>(schema: ZodType<T>, text: string): T {
   return result.data;
 }
 
+type ResponseLike = {
+  status?: string | null;
+  incomplete_details?: { reason?: string | null } | null;
+  output?: { type: string; content?: { type: string; text?: string }[] }[];
+};
+
+function outputText(response: ResponseLike): string {
+  let text = "";
+  for (const item of response.output ?? []) {
+    if (item.type !== "message") continue;
+    for (const part of item.content ?? []) {
+      if (part.type === "refusal") throw new AiOutputError("refusal");
+      if (part.type === "output_text") text += part.text ?? "";
+    }
+  }
+  return text;
+}
+
+function checkStatus(response: ResponseLike): void {
+  if (response.status !== "incomplete") return;
+  const reason = response.incomplete_details?.reason;
+  if (reason === "content_filter") throw new AiOutputError("refusal");
+  throw new AiOutputError("truncated");
+}
+
 async function completeJsonText<T>(
   schema: ZodType<T>,
   params: AiParams,
@@ -92,22 +117,16 @@ async function completeJsonText<T>(
   if (shouldUseMock())
     return mockCompleteJsonText(params.mockKey, params.signal);
 
-  const message = await getAnthropic().messages.create(
+  const response = await getOpenAI().responses.create(
     {
       ...baseRequest(params),
-      output_config: { format: zodOutputFormat(schema) },
+      text: { format: zodTextFormat(schema, `${params.role}_output`) },
     },
     requestOptions(params),
   );
 
-  if (message.stop_reason === "refusal") throw new AiOutputError("refusal");
-  if (message.stop_reason === "max_tokens") {
-    throw new AiOutputError("truncated");
-  }
-
-  return message.content
-    .map((block) => (block.type === "text" ? block.text : ""))
-    .join("");
+  checkStatus(response as ResponseLike);
+  return outputText(response as ResponseLike);
 }
 
 /** Asks for JSON matching the schema. Throws AiOutputError if it doesn't. */
@@ -119,24 +138,19 @@ export async function callJson<T>(
   return parseJsonOutput(schema, text);
 }
 
-async function* streamFromAnthropic(params: AiParams): AsyncGenerator<string> {
-  const stream = getAnthropic().messages.stream(
-    baseRequest(params),
+async function* streamFromOpenAI(params: AiParams): AsyncGenerator<string> {
+  const stream = await getOpenAI().responses.create(
+    { ...baseRequest(params), stream: true },
     requestOptions(params),
   );
 
   for await (const event of stream) {
-    if (
-      event.type === "content_block_delta" &&
-      event.delta.type === "text_delta"
-    ) {
-      yield event.delta.text;
-    }
+    if (event.type === "response.output_text.delta") yield event.delta;
   }
 }
 
 /** Streams the model's reply as text deltas. */
 export function streamText(params: AiParams): AsyncIterable<string> {
   if (shouldUseMock()) return mockStreamText(params.mockKey, params.signal);
-  return streamFromAnthropic(params);
+  return streamFromOpenAI(params);
 }

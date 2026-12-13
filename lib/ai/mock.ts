@@ -1,11 +1,8 @@
-import {
-  APIConnectionTimeoutError,
-  APIUserAbortError,
-} from "@anthropic-ai/sdk";
+import { APIConnectionTimeoutError, APIUserAbortError } from "openai";
 
 /**
  * Mock AI mode, used when AI_MOCK=1 (local dev, CI and e2e tests).
- * It answers with registered fixtures instead of calling Anthropic, and has
+ * It answers with registered fixtures instead of calling OpenAI, and has
  * failure hooks so tests can drive the error paths.
  */
 
