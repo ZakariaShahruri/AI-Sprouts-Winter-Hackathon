@@ -17,12 +17,12 @@ export type Flags = Readonly<Record<FlagName, boolean>>;
 
 export const flags: Flags = Object.freeze({
   appeal: false,
-  shareLink: false,
+  shareLink: true,
   sketch: true,
-  interview: false,
+  interview: true,
   familyMode: true,
   budgetAudit: true,
-  liveGallery: false,
+  liveGallery: true,
   sound: false,
   rivalry: true,
 });
