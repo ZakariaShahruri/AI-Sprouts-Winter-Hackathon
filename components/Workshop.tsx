@@ -311,9 +311,7 @@ export function Workshop() {
                 Skip this turn
               </button>
             ) : null}
-            {phase === "judging" ? (
-              <SantaDeliberation />
-            ) : null}
+            {phase === "judging" ? <SantaDeliberation /> : null}
           </Section>
         ) : null}
 
