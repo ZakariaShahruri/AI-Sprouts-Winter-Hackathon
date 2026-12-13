@@ -1,0 +1,245 @@
+/*
+ * Avatar motion. Transforms and opacity only. Everything here is decoration:
+ * the pose for each mood is drawn statically, so reduced motion keeps it.
+ */
+
+.avatar {
+  display: inline-block;
+  overflow: visible;
+}
+
+.avatar__motion,
+.avatar__anim,
+.avatar__head,
+.avatar__eyes,
+.avatar__mouth,
+.avatar [class^="avatar-fx-"] {
+  transform-box: fill-box;
+}
+
+.avatar__motion,
+.avatar__anim {
+  transform-origin: 50% 100%;
+}
+
+/* Mood changes cross-fade layers instead of snapping. */
+.avatar__variant {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.avatar__variant[data-active="true"] {
+  opacity: 1;
+}
+
+.avatar__head {
+  transform-origin: 50% 100%;
+  transition: transform 200ms ease;
+}
+
+/* Listening: slow breath plus an occasional blink. */
+.avatar--listening .avatar__motion {
+  animation: avatar-breathe 4s ease-in-out infinite alternate;
+}
+
+.avatar__eyes {
+  transform-origin: 50% 50%;
+  animation: avatar-blink 5.2s linear infinite;
+  animation-delay: var(--avatar-blink-delay, 0s);
+}
+
+/* Speaking: mouth flap and a gentle bob. */
+.avatar--speaking .avatar__motion {
+  animation: avatar-bob 0.9s ease-in-out infinite alternate;
+}
+
+.avatar--speaking .avatar__mouth {
+  transform-origin: 50% 30%;
+  animation: avatar-mouth-flap 0.22s ease-in-out infinite alternate;
+}
+
+/* Mood flourishes, picked by the mood config's `anim`. */
+.avatar-anim--settle {
+  animation: avatar-settle 450ms ease-out 1;
+}
+
+.avatar-anim--ponder {
+  animation: avatar-ponder 2.4s ease-in-out infinite alternate;
+}
+
+.avatar-anim--shake {
+  animation: avatar-shake 160ms ease-in-out 4;
+}
+
+.avatar-anim--droop {
+  animation: avatar-droop 700ms ease-out 1;
+}
+
+.avatar-anim--bounce {
+  animation: avatar-bounce 500ms ease-out 2;
+}
+
+/* Effects only animate while their variant is showing. */
+[data-active="true"] .avatar-fx-float,
+[data-active="true"] .avatar-fx-rise {
+  transform-origin: 50% 100%;
+  animation: avatar-rise 1.6s ease-in-out infinite;
+}
+
+[data-active="true"] .avatar-fx-twinkle {
+  transform-origin: 50% 50%;
+  animation: avatar-twinkle 1.2s ease-in-out infinite alternate;
+}
+
+[data-active="true"] .avatar-fx-fade {
+  animation: avatar-fade 1.8s ease-in-out infinite alternate;
+}
+
+[data-active="true"] .avatar-fx-drip {
+  animation: avatar-drip 1.8s ease-in infinite;
+}
+
+@keyframes avatar-breathe {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(1.015);
+  }
+}
+
+@keyframes avatar-blink {
+  0%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes avatar-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes avatar-mouth-flap {
+  from {
+    transform: scale(1, 1);
+  }
+  to {
+    transform: scale(0.92, 0.4);
+  }
+}
+
+@keyframes avatar-settle {
+  0% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-3px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes avatar-ponder {
+  from {
+    transform: rotate(-1.5deg);
+  }
+  to {
+    transform: rotate(1.5deg);
+  }
+}
+
+@keyframes avatar-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px) rotate(-1deg);
+  }
+  75% {
+    transform: translateX(2px) rotate(1deg);
+  }
+}
+
+@keyframes avatar-droop {
+  0% {
+    transform: translateY(-3px) scaleY(1.02);
+  }
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes avatar-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes avatar-rise {
+  0% {
+    opacity: 0.4;
+    transform: translateY(2px);
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.4;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes avatar-twinkle {
+  from {
+    opacity: 0.5;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes avatar-fade {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes avatar-drip {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+/* Reduced motion: no animation or transition at all, static mood pose only. */
+@media (prefers-reduced-motion: reduce) {
+  .avatar,
+  .avatar * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
