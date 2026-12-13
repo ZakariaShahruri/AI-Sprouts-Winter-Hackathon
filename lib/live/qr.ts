@@ -99,7 +99,8 @@ function penalty(grid: QrGrid): number {
   const size = grid.length;
   let score = 0;
   for (let pass = 0; pass < 2; pass++) {
-    const at = (a: number, b: number) => (pass === 0 ? grid[a]![b]! : grid[b]![a]!);
+    const at = (a: number, b: number) =>
+      pass === 0 ? grid[a]![b]! : grid[b]![a]!;
     for (let a = 0; a < size; a++) {
       let run = 1;
       for (let b = 1; b < size; b++) {
@@ -114,7 +115,11 @@ function penalty(grid: QrGrid): number {
   for (let y = 0; y < size - 1; y++) {
     for (let x = 0; x < size - 1; x++) {
       const c = grid[y]![x];
-      if (c === grid[y]![x + 1] && c === grid[y + 1]![x] && c === grid[y + 1]![x + 1]) {
+      if (
+        c === grid[y]![x + 1] &&
+        c === grid[y + 1]![x] &&
+        c === grid[y + 1]![x + 1]
+      ) {
         score += 3;
       }
     }
@@ -127,7 +132,8 @@ function penalty(grid: QrGrid): number {
 /** Encodes `text`, or returns undefined when it doesn't fit version 5. */
 export function encodeQr(text: string): QrGrid | undefined {
   const bytes = toBytes(text);
-  const version = DATA_CODEWORDS.findIndex((cap) => bytes.length + 2 <= cap) + 1;
+  const version =
+    DATA_CODEWORDS.findIndex((cap) => bytes.length + 2 <= cap) + 1;
   if (version === 0) return undefined;
   const size = 17 + 4 * version;
   const codewords = buildCodewords(bytes, version);
@@ -147,7 +153,11 @@ export function encodeQr(text: string): QrGrid | undefined {
     setFn(6, i, i % 2 === 0);
     setFn(i, 6, i % 2 === 0);
   }
-  for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]] as const) {
+  for (const [cx, cy] of [
+    [3, 3],
+    [size - 4, 3],
+    [3, size - 4],
+  ] as const) {
     for (let dy = -4; dy <= 4; dy++) {
       for (let dx = -4; dx <= 4; dx++) {
         const x = cx + dx;

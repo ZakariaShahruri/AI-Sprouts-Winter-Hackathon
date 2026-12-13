@@ -14,6 +14,7 @@ import { IdeaCards } from "@/components/ideas/IdeaCards";
 import { IdeaCardsSkeleton } from "@/components/ideas/IdeaCardsSkeleton";
 import { SantaDeliberation } from "@/components/judging/SantaDeliberation";
 import { NiceListPanel } from "@/components/list/NiceListPanel";
+import { useLiveGallery } from "@/hooks/useLiveGallery";
 import { useReplayGallery } from "@/hooks/useReplayGallery";
 import { GiftTagDownload } from "@/components/verdict/GiftTagDownload";
 import { judgmentCopy } from "@/components/verdict/judgmentCopy";
@@ -27,6 +28,7 @@ import {
 import { useReadAloud } from "@/hooks/useReadAloud";
 import { PresetChips } from "@/components/workshop/PresetChips";
 import { RecipientForm } from "@/components/workshop/RecipientForm";
+import { GalleryJoin } from "@/components/gallery/GalleryJoin";
 import { RivalryLine } from "@/components/rivalry/RivalryLine";
 import { Snow } from "@/components/workshop/Snow";
 import { useWorkshop } from "@/hooks/useWorkshop";
@@ -159,6 +161,12 @@ export function Workshop() {
   const workshop = useWorkshop(source);
   const { phase, error, state } = workshop;
   useReplayGallery(replay, state, workshop.cheer);
+  const galleryUrl = useLiveGallery({
+    enabled: !replay,
+    state,
+    heckle: workshop.heckle,
+    cheer: workshop.cheer,
+  });
 
   // Read aloud: elf turns as they finish, Santa's reason as soon as it appears.
   const [revealedReason, setRevealedReason] = useState<string>();
@@ -333,6 +341,7 @@ export function Workshop() {
         {debateStarted ? (
           <Section id="hearing" label="The hearing">
             {flags.rivalry ? <RivalryLine /> : null}
+            {galleryUrl ? <GalleryJoin url={galleryUrl} /> : null}
             <DebateStage
               {...workshop.debateStageProps}
               recipient={recipient}

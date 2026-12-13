@@ -24,20 +24,33 @@ describe("gallery route", () => {
   beforeEach(() => resetMemoryGallery());
 
   it("round-trips a heckle and a cheer", async () => {
-    expect((await post("room123", { kind: "heckle", text: "Go Holly" })).status).toBe(200);
-    expect((await post("room123", { kind: "cheer", elf: "jinx" })).status).toBe(200);
+    expect(
+      (await post("room123", { kind: "heckle", text: "Go Holly" })).status,
+    ).toBe(200);
+    expect((await post("room123", { kind: "cheer", elf: "jinx" })).status).toBe(
+      200,
+    );
     const body = await (await get("room123")).json();
     expect(body.items).toHaveLength(2);
     expect(body.next).toBe(2);
   });
 
   it("rejects bad rooms, bad bodies and long heckles", async () => {
-    expect((await post("BAD!", { kind: "cheer", elf: "bolt" })).status).toBe(404);
-    expect((await post("room123", { kind: "cheer", elf: "grinch" })).status).toBe(400);
-    expect((await post("room123", { kind: "heckle", text: "x".repeat(81) })).status).toBe(400);
+    expect((await post("BAD!", { kind: "cheer", elf: "bolt" })).status).toBe(
+      404,
+    );
+    expect(
+      (await post("room123", { kind: "cheer", elf: "grinch" })).status,
+    ).toBe(400);
+    expect(
+      (await post("room123", { kind: "heckle", text: "x".repeat(81) })).status,
+    ).toBe(400);
   });
 
   it("blocks heckles that fail the content guard", async () => {
-    expect((await post("room123", { kind: "heckle", text: "bring the vape" })).status).toBe(422);
+    expect(
+      (await post("room123", { kind: "heckle", text: "bring the vape" }))
+        .status,
+    ).toBe(422);
   });
 });

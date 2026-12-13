@@ -3,10 +3,7 @@ import { connection } from "next/server";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { addGalleryItem, readGalleryItems } from "@/lib/live-gallery";
 import { passesGuard } from "@/lib/live/gallery-guard";
-import {
-  GalleryPostSchema,
-  ROOM_ID_PATTERN,
-} from "@/lib/live/gallery-types";
+import { GalleryPostSchema, ROOM_ID_PATTERN } from "@/lib/live/gallery-types";
 
 type Context = { params: Promise<{ room: string }> };
 
@@ -20,7 +17,10 @@ export async function POST(request: Request, context: Context) {
     return Response.json({ error: "Unknown room" }, { status: 404 });
   }
   if (!limiter.check(clientIp(request.headers)).allowed) {
-    return Response.json({ error: "Easy there, the court is busy" }, { status: 429 });
+    return Response.json(
+      { error: "Easy there, the court is busy" },
+      { status: 429 },
+    );
   }
   const body = await request.json().catch(() => undefined);
   const parsed = GalleryPostSchema.safeParse(body);

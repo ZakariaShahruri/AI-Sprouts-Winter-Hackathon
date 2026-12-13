@@ -23,7 +23,7 @@ describe("flags", () => {
     const on = Object.entries(flags)
       .filter(([, value]) => value)
       .map(([name]) => name);
-    expect(on).toEqual(["rivalry"]);
+    expect(on).toEqual(["liveGallery", "rivalry"]);
   });
 
   it("can't be changed at runtime", () => {
