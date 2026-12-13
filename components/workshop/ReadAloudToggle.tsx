@@ -4,7 +4,6 @@ import { useSyncExternalStore } from "react";
 
 import {
   isReadAloudOn,
-  isSpeechSupported,
   setReadAloudOn,
   subscribeReadAloud,
 } from "@/lib/voices";
@@ -14,17 +13,9 @@ export function useReadAloudOn(): boolean {
   return useSyncExternalStore(subscribeReadAloud, isReadAloudOn, () => false);
 }
 
-const noSubscribe = () => () => {};
-
-/** "Read aloud" switch. Off by default; hidden without speech support. */
+/** "Read aloud" switch. Off by default. */
 export function ReadAloudToggle({ className }: { className?: string }) {
-  const supported = useSyncExternalStore(
-    noSubscribe,
-    isSpeechSupported,
-    () => false,
-  );
   const on = useReadAloudOn();
-  if (!supported) return null;
   return (
     <button
       type="button"
