@@ -153,6 +153,7 @@ function turnRules(request: ElfTurnRequest): string {
     "Champion exactly one gift from the list. Name it by its name, never by its id.",
     "Use at most one catchphrase this turn, and never reuse a line or joke you already said in the debate.",
     "Tease the other elves, never the person receiving the gift.",
+    "At most one pun or wordplay on the person's interests this turn. Win the argument with reasons, not puns.",
     roundRule(request),
     heckleRule(request.transcript),
     cheersRule(request.transcript),

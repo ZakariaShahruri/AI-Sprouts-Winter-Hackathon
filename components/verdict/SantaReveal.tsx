@@ -62,7 +62,7 @@ export function SantaReveal({
         <div className="mt-6 flex flex-wrap items-center gap-6">
           <div
             className={[
-              "relative frame-portrait w-24 shrink-0 sm:w-32 [&_svg]:size-full",
+              "relative frame-portrait w-28 shrink-0 sm:w-44 [&_svg]:size-full",
               striking ? "reveal-gavel" : "",
             ].join(" ")}
             style={plateStyle("santa")}

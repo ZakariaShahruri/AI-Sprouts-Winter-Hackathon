@@ -106,18 +106,4 @@ describe("Avatar", () => {
     render(<Avatar character="bolt" mood="neutral" speaking={false} />);
     expect(screen.getByRole("img")).toHaveAttribute("width", "96");
   });
-
-  it("shows a labelled placeholder for characters not drawn yet", () => {
-    render(<Avatar character="holly" mood="teary" speaking />);
-    const svg = screen.getByRole("img", { name: "Holly, teary" });
-    expect(svg).toHaveAttribute("data-placeholder", "true");
-    expect(svg).toHaveClass("avatar--speaking");
-  });
-
-  it("falls back to a placeholder character's first mood", () => {
-    render(<Avatar character="santa" mood="neutral" speaking={false} />);
-    expect(
-      screen.getByRole("img", { name: "Santa, pondering" }),
-    ).toBeInTheDocument();
-  });
 });

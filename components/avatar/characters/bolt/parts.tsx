@@ -4,8 +4,8 @@ import type { RigParts } from "../../rig";
 // Stage 4 replaces the drawings, not the variant names.
 
 const C = {
-  evergreen: "#1F6F4A",
-  evergreenDark: "#164F35",
+  evergreen: "#2F8F5B",
+  evergreenDark: "#226B44",
   brass: "#B08D57",
   brassLight: "#E3C27A",
   skin: "#F1C7A1",
