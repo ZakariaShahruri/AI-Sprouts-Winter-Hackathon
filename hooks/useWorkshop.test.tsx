@@ -9,6 +9,11 @@ import type { ElfTurnRequest, IdeasRequest, SantaRequest } from "@/lib/schemas";
 
 import { useWorkshop } from "./useWorkshop";
 
+vi.mock("@/lib/flags", async (original) => {
+  const real = await original<typeof import("@/lib/flags")>();
+  return { flags: { ...real.flags, budgetAudit: false } };
+});
+
 const walt = getPreset("walt").recipient;
 const fixture = FIXTURES.walt;
 

@@ -75,6 +75,8 @@ function formatEntry(entry: TranscriptEntry): string {
       return `AUDIENCE HECKLE: "${entry.text}"`;
     case "cheers":
       return `CHEERS SO FAR: ${formatTally(entry.tally)}`;
+    case "santa":
+      return `SANTA (from the bench): ${entry.text}`;
   }
 }
 

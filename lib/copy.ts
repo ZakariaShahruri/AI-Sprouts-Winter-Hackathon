@@ -107,6 +107,8 @@ export const copy = {
       from: "From",
       fromName: "Santa's Workshop",
       download: "Download the gift tag",
+      sketchAlt: "Jinx's doodle of the gift",
+      sketchLoading: "Jinx is doodling...",
     },
     card: {
       heading: "Good to know",
@@ -117,6 +119,15 @@ export const copy = {
       priceNote: "Prices are elf estimates, not quotes.",
     },
     askAgain: "Ask the elves again",
+    share: {
+      copy: "Copy the verdict link",
+      copied: "Verdict link copied",
+      tooLong: "This verdict is too grand to fit in a link.",
+      sharedHeading: "A verdict from Santa's Workshop",
+      findYourOwn: "Find your own gift",
+      badLink:
+        "Oh dear, the elves can't read this verdict link. It may have been torn in the post.",
+    },
     save: "Save to the Nice List",
     saved: "Saved to the Nice List",
     fallbackReason:
@@ -144,6 +155,13 @@ export const copy = {
     recordLabel: "Official record",
     recordHead: "Official record of the hearing",
     fromGallery: "[From the gallery]",
+    fromBench: "[From the bench]",
+    auditLines: [
+      "Counsel will note the price tag. This court does not run on a bottomless sleigh.",
+      "Order! That gift is eating nearly the whole budget. Santa is watching the ledger.",
+      "The bench observes that the Naughty-or-Nice ledger frowns on extravagance.",
+      "Counsel, my reindeer carry presents, not second mortgages. Mind the budget.",
+    ],
     addressCourt: "Address the court",
     enterRecord: "Enter into the record",
     applaudGroup: "Applaud counsel",
@@ -184,6 +202,14 @@ export const copy = {
     cheerSent: "Applause noted.",
     failed: "The gallery doors are stuck. Try again in a moment.",
     refused: "Keep it family friendly, please.",
+  },
+  interview: {
+    heading: "Holly has a question or two",
+    intro: "Before the elves search, Holly would like a word.",
+    answerLabel: "Your answer",
+    loading: "Holly is sharpening her pencil...",
+    skip: "Skip the interview",
+    continue: "Continue to the exhibits",
   },
   sound: {
     mute: "Mute the elves",

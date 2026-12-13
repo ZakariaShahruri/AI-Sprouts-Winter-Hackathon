@@ -20,6 +20,8 @@ import { GiftTagDownload } from "@/components/verdict/GiftTagDownload";
 import { judgmentCopy } from "@/components/verdict/judgmentCopy";
 import { SaveToNiceList } from "@/components/verdict/SaveToNiceList";
 import { SantaReveal } from "@/components/verdict/SantaReveal";
+import { ShareLinkButton } from "@/components/verdict/ShareLinkButton";
+import { SharedVerdict } from "@/components/verdict/SharedVerdict";
 import { SoundToggle } from "@/components/verdict/SoundToggle";
 import {
   ReadAloudToggle,
@@ -31,6 +33,8 @@ import { RecipientForm } from "@/components/workshop/RecipientForm";
 import { GalleryJoin } from "@/components/gallery/GalleryJoin";
 import { RivalryLine } from "@/components/rivalry/RivalryLine";
 import { Snow } from "@/components/workshop/Snow";
+import { InterviewPanel } from "@/components/interview/InterviewPanel";
+import { useInterview } from "@/hooks/useInterview";
 import { useWorkshop } from "@/hooks/useWorkshop";
 import { copy } from "@/lib/copy";
 import { createFixtureSource } from "@/lib/data-source/fixture";
@@ -234,6 +238,12 @@ export function Workshop() {
     workshop.debateStageProps.transcript.length > 0 ||
     workshop.debateStageProps.activeElf !== undefined;
 
+  const interview = useInterview(workshop.submit);
+  function submitPetition(next: Recipient) {
+    if (flags.interview && !replay) void interview.begin(next);
+    else workshop.submit(next);
+  }
+
   function pickPreset(preset: Preset) {
     setFormSeed({ key: `${preset.id}-${Date.now()}`, value: preset.recipient });
     workshop.submit(preset.recipient);
@@ -254,6 +264,7 @@ export function Workshop() {
   return (
     <main className="surface-wood min-h-screen px-4 pb-24 sm:px-6">
       <Snow />
+      <SharedVerdict />
       <div className="relative mx-auto max-w-6xl">
         <header className="grid gap-3 py-14 text-center">
           <div className="flex flex-wrap justify-end gap-3">
@@ -285,8 +296,8 @@ export function Workshop() {
             <RecipientForm
               key={formSeed.key}
               initialRecipient={formSeed.value}
-              disabled={busy}
-              onSubmit={workshop.submit}
+              disabled={busy || interview.interviewing}
+              onSubmit={submitPetition}
             />
             <PresetChips
               presets={PRESETS}
@@ -294,6 +305,12 @@ export function Workshop() {
               onPick={pickPreset}
             />
           </div>
+          {interview.interviewing ? (
+            <InterviewPanel
+              questions={interview.questions}
+              onDone={interview.finish}
+            />
+          ) : null}
         </Section>
 
         {error?.step === "ideas" ? (
@@ -393,6 +410,14 @@ export function Workshop() {
                     byOrder: judgmentCopy.byOrder,
                     signOff: `${copy.verdict.tag.from} ${copy.verdict.tag.fromName}`,
                   }}
+                />
+              ) : null}
+              {verdictReason && revealedReason === verdictReason ? (
+                <ShareLinkButton
+                  className={QUIET_BUTTON}
+                  recipientName={workshop.santaRevealProps.recipient.name}
+                  gift={workshop.santaRevealProps.pick}
+                  verdict={workshop.santaRevealProps.verdict}
                 />
               ) : null}
               {verdictReason && revealedReason === verdictReason ? (
