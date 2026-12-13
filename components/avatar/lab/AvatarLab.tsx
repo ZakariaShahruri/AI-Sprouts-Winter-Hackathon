@@ -3,17 +3,28 @@
 import { useState } from "react";
 
 import { Avatar } from "../Avatar";
-import { CHARACTER_MOODS, type MoodOf } from "../types";
+import { CHARACTER_MOODS, type CharacterId } from "../types";
 
 const LAB_SIZES = [48, 96, 192] as const;
-const BOLT_MOODS = CHARACTER_MOODS.bolt;
+const CAST = Object.keys(CHARACTER_MOODS) as CharacterId[];
+
+function nameOf(character: CharacterId): string {
+  return character[0]!.toUpperCase() + character.slice(1);
+}
 
 const BUTTON =
   "rounded border border-neutral-400 px-3 py-1 text-sm aria-pressed:bg-neutral-900 aria-pressed:text-white";
 
-/** Dev-only playground for the avatar system: Bolt at three sizes. */
+/** Dev-only playground for the avatar system: any character at three sizes. */
 export function AvatarLab() {
-  const [mood, setMood] = useState<MoodOf<"bolt">>("neutral");
+  const [character, setCharacter] = useState<CharacterId>("bolt");
+  const [mood, setMood] = useState<string>(CHARACTER_MOODS.bolt[0]);
+  const moods: readonly string[] = CHARACTER_MOODS[character];
+
+  function pick(next: CharacterId) {
+    setCharacter(next);
+    setMood(CHARACTER_MOODS[next][0]);
+  }
   const [speaking, setSpeaking] = useState(false);
 
   return (
@@ -22,7 +33,7 @@ export function AvatarLab() {
         {LAB_SIZES.map((size) => (
           <figure key={size} className="flex flex-col items-center gap-2">
             <Avatar
-              character="bolt"
+              character={character}
               mood={mood}
               speaking={speaking}
               size={size}
@@ -35,8 +46,23 @@ export function AvatarLab() {
       </div>
 
       <fieldset className="flex flex-wrap gap-2">
+        <legend className="mb-2 text-sm font-semibold">Character</legend>
+        {CAST.map((option) => (
+          <button
+            key={option}
+            type="button"
+            className={BUTTON}
+            aria-pressed={character === option}
+            onClick={() => pick(option)}
+          >
+            {nameOf(option)}
+          </button>
+        ))}
+      </fieldset>
+
+      <fieldset className="flex flex-wrap gap-2">
         <legend className="mb-2 text-sm font-semibold">Mood</legend>
-        {BOLT_MOODS.map((option) => (
+        {moods.map((option) => (
           <button
             key={option}
             type="button"

@@ -44,4 +44,24 @@ describe("AvatarLab", () => {
       expect(svg).toHaveClass("avatar--listening");
     }
   });
+
+  it("switches to every character, starting on their first mood", async () => {
+    const user = userEvent.setup();
+    render(<AvatarLab />);
+
+    for (const [character, name] of [
+      ["holly", "Holly"],
+      ["jinx", "Jinx"],
+      ["santa", "Santa"],
+    ] as const) {
+      await user.click(screen.getByRole("button", { name }));
+      const first = CHARACTER_MOODS[character][0];
+      expect(
+        screen.getAllByRole("img", { name: `${name}, ${first}` }),
+      ).toHaveLength(3);
+      for (const mood of CHARACTER_MOODS[character]) {
+        expect(screen.getByRole("button", { name: mood })).toBeInTheDocument();
+      }
+    }
+  });
 });
