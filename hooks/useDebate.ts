@@ -2,7 +2,9 @@
 
 import { useCallback, useMemo, useRef } from "react";
 
+import { waitForReading } from "@/components/debate/readingWait";
 import type { DataSource } from "@/lib/data-source/types";
+import { remainingTurnMs } from "@/lib/pacing";
 import type { ElfId } from "@/lib/schemas";
 import { createElfStreamSplitter } from "@/lib/stream";
 import {
@@ -43,11 +45,28 @@ export type DebateControls = {
   cheer: (elf: ElfId) => void;
 };
 
+/**
+ * Waits after a finished turn until people have read it and the voice is
+ * done. Injected so tests run instantly. Must resolve promptly on abort.
+ */
+export type AfterTurn = (
+  turn: { text: string; startedAt: number },
+  signal: AbortSignal,
+) => Promise<void>;
+
+export const waitForTurnToLand: AfterTurn = ({ text, startedAt }, signal) =>
+  waitForReading(remainingTurnMs(text.length, startedAt, Date.now()), signal);
+
+export type DebateOptions = { afterTurn?: AfterTurn };
+
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong";
 }
 
-export function useDebate(store: WorkshopStore): DebateControls {
+export function useDebate(
+  store: WorkshopStore,
+  { afterTurn = waitForTurnToLand }: DebateOptions = {},
+): DebateControls {
   // The session signal whose debate loop is running, so a loop never runs twice.
   const runningFor = useRef<AbortSignal | null>(null);
 
@@ -61,6 +80,7 @@ export function useDebate(store: WorkshopStore): DebateControls {
   const runTurn = useCallback(
     async (signal: AbortSignal) => {
       send(signal, { type: "turn-started" });
+      const startedAt = Date.now();
       const state = store.getState();
       const request = elfTurnRequest(state);
       if (signal.aborted || !request || state.turn?.status !== "streaming") {
@@ -73,6 +93,7 @@ export function useDebate(store: WorkshopStore): DebateControls {
         gifts: request.gifts,
         previousChampionId: previousChampion(state, elf),
       });
+      let spoken = "";
       try {
         let shown = "";
         for await (const chunk of store
@@ -87,15 +108,19 @@ export function useDebate(store: WorkshopStore): DebateControls {
         }
         const { text, meta } = splitter.finish();
         if (!text) throw new Error("The elf had nothing to say");
+        spoken = text;
         send(signal, {
           type: "turn-completed",
           entry: { kind: "elf", elf, text, ...meta },
         });
       } catch (error) {
         send(signal, { type: "turn-failed", message: errorMessage(error) });
+        return;
       }
+      // The next turn, or Santa, waits until this one has landed.
+      if (!signal.aborted) await afterTurn({ text: spoken, startedAt }, signal);
     },
-    [send, store],
+    [afterTurn, send, store],
   );
 
   const judge = useCallback(
