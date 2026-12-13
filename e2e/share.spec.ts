@@ -19,6 +19,9 @@ test("a verdict link opens a read-only verdict, and bad links are friendly", asy
     { timeout: 15_000 },
   );
   await page.getByRole("button", { name: "Copy the verdict link" }).click();
+  await expect(page.locator("[data-share-link]")).toHaveText(
+    "Verdict link copied",
+  );
   const link = await page.evaluate(() => navigator.clipboard.readText());
   expect(link.length).toBeLessThan(2000);
 
@@ -29,6 +32,8 @@ test("a verdict link opens a read-only verdict, and bad links are friendly", asy
   await shared.getByRole("button", { name: "Find your own gift" }).click();
   await expect(shared).toHaveCount(0);
 
-  await page.goto("/#zgarbage");
-  await expect(page.getByRole("alert")).toContainText("verdict link");
+  await page.goto("/?bad=1#zgarbage");
+  await expect(page.locator("[data-shared-verdict]")).toContainText(
+    "verdict link",
+  );
 });

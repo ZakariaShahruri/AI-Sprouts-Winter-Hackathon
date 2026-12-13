@@ -77,10 +77,18 @@ export async function encodeShare(payload: SharePayload): Promise<string> {
   return "p" + toBase64Url(bytes);
 }
 
+const DECODE_TIMEOUT_MS = 2000;
+
 /** Reads a hash back into a payload. Returns undefined for anything invalid. */
-export async function decodeShare(
-  hash: string,
-): Promise<SharePayload | undefined> {
+export function decodeShare(hash: string): Promise<SharePayload | undefined> {
+  // Some browsers never settle on a corrupt deflate stream, so cap the wait.
+  const timeout = new Promise<undefined>((resolve) =>
+    setTimeout(() => resolve(undefined), DECODE_TIMEOUT_MS),
+  );
+  return Promise.race([decodeHash(hash), timeout]);
+}
+
+async function decodeHash(hash: string): Promise<SharePayload | undefined> {
   try {
     const text = hash.replace(/^#/, "");
     const kind = text[0];
