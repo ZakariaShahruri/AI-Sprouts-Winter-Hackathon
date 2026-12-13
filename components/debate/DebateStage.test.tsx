@@ -108,6 +108,24 @@ describe("DebateStage", () => {
     );
   });
 
+  it("keeps the elf speaking until the typed text catches up", () => {
+    const long = "A very long and winding argument ".repeat(40);
+    const entry = transcript.findLast((item) => item.kind === "elf");
+    if (entry?.kind !== "elf") throw new Error("fixture");
+    const { container } = renderStage({
+      transcript: [...transcript.slice(0, -1), { ...entry, text: long }],
+    });
+    // The stream is over, but the debate is in its reading wait, so the
+    // typewriter is still working through the line.
+    const controller = new AbortController();
+    act(() => {
+      void waitForReading(60_000, controller.signal);
+    });
+    const speaking = container.querySelector("[data-speaking]");
+    expect(speaking).toHaveAttribute("data-elf", entry.elf);
+    controller.abort();
+  });
+
   it("keeps streaming text out of the live region", async () => {
     const { container } = renderStage({
       transcript: transcript.slice(0, 1),

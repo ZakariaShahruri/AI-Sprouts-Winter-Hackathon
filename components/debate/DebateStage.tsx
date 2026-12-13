@@ -113,7 +113,12 @@ function countLines(transcript: readonly TranscriptEntry[]): number {
 }
 
 /** The turn being typed out: in the record (index) or still streaming. */
-type TypingLine = { index?: number; text: string };
+type TypingLine = {
+  index?: number;
+  text: string;
+  /** The elf whose typed text is still catching up after the stream ended. */
+  catchingUp?: ElfId;
+};
 
 function lastElfIndex(transcript: readonly TranscriptEntry[]): number {
   return transcript.findLastIndex((entry) => entry.kind === "elf");
@@ -141,7 +146,11 @@ function useTypingLine(
     ? countLines(transcript) + 1
     : countLines(transcript.slice(0, (index ?? 0) + 1));
   const text = useTypewriter(target, key, activeElf !== undefined || waiting);
-  return { index, text };
+  const catchingUp =
+    entry?.kind === "elf" && text.length < entry.text.length
+      ? entry.elf
+      : undefined;
+  return { index, text, catchingUp };
 }
 
 /**
@@ -155,11 +164,10 @@ function OfficialRecord({
   activeElf,
   streamingText = "",
   onRetryTurn,
-}: RecordProps) {
+  typing,
+}: RecordProps & { typing: TypingLine }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const failed = onRetryTurn !== undefined;
-  const waiting = useReadingWait();
-  const typing = useTypingLine(transcript, activeElf, streamingText, waiting);
 
   useEffect(() => {
     const box = scrollRef.current;
@@ -234,6 +242,15 @@ export function DebateStage({
 }: DebateStageProps & DebateStageExtras) {
   const cheers = tally ?? lastTally(transcript);
   const failed = onRetryTurn !== undefined;
+  const waiting = useReadingWait();
+  const typing = useTypingLine(
+    transcript,
+    activeElf,
+    streamingText ?? "",
+    waiting,
+  );
+  // An elf keeps speaking until the typewriter has caught up with the stream.
+  const speakingElf = activeElf ?? typing.catchingUp;
   return (
     <section className="grid gap-6" aria-label={courtCopy.recordHead}>
       <CourtBar recipient={recipient} />
@@ -246,7 +263,7 @@ export function DebateStage({
                 elf={elf}
                 mood={moods[elf]}
                 cheers={cheers[elf]}
-                speaking={activeElf === elf && !failed}
+                speaking={speakingElf === elf && !failed}
               />
             ))}
           </ul>
@@ -265,6 +282,7 @@ export function DebateStage({
             activeElf={activeElf}
             streamingText={streamingText}
             onRetryTurn={onRetryTurn}
+            typing={typing}
           />
           <CarryOnButton />
           {onHeckle && (

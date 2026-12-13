@@ -30,14 +30,18 @@ export function SantaReveal({
   pick,
   recipient,
   onDone,
-}: SantaRevealProps) {
+  onReason,
+}: SantaRevealProps & {
+  /** Called once when the gift and reason come on screen. */
+  onReason?: () => void;
+}) {
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const plan = useMemo(
     () => revealPlan(verdict, pick.name),
     [verdict, pick.name],
   );
-  const { step, done, skip } = useRevealSequence(plan, onDone);
+  const { step, done, skip } = useRevealSequence(plan, onDone, onReason);
   const striking = step === REVEAL_STEP.strike;
   const at = (beat: number) => step >= beat;
 

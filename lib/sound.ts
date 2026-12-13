@@ -1,6 +1,8 @@
 /**
- * A tiny Web Audio kit for the courtroom: a drumroll and a gavel knock,
- * synthesised on the fly with no audio files.
+ * A tiny Web Audio kit for the courtroom: gavel, drumroll, sleigh bells,
+ * applause and a sparkle. The real recordings in public/audio/sfx are fetched
+ * and decoded once, then cached; if one fails to load, a synthesised stand-in
+ * plays instead.
  *
  * Nothing here ever throws. Without an AudioContext, before a user gesture
  * has unlocked audio, or with sound switched off, every call is a no-op.
@@ -72,7 +74,8 @@ export function subscribeSound(listener: () => void): () => void {
 /** Browsers only allow audio after a gesture: call this from one. */
 export function unlockSound(): void {
   unlocked = true;
-  readyContext();
+  const ctx = readyContext();
+  if (ctx) preloadAll(ctx);
 }
 
 // Sounds ------------------------------------------------------------------
@@ -97,9 +100,7 @@ const NOOP = () => {};
  * A soft snare roll that swells slowly. Returns a stop function that fades
  * it out; safe to call more than once.
  */
-export function playDrumroll(): () => void {
-  const ctx = readyContext();
-  if (!ctx) return NOOP;
+function synthDrumroll(ctx: AudioContext): () => void {
   try {
     const now = ctx.currentTime;
     const noise = ctx.createBufferSource();
@@ -156,9 +157,7 @@ export function playDrumroll(): () => void {
 }
 
 /** One gavel knock: a low wooden thump with a sharp click on top. */
-export function playGavel(): void {
-  const ctx = readyContext();
-  if (!ctx) return;
+function synthGavel(ctx: AudioContext): void {
   try {
     const now = ctx.currentTime;
 
@@ -188,10 +187,169 @@ export function playGavel(): void {
   }
 }
 
+// Samples -----------------------------------------------------------------
+
+const SAMPLE_URLS = {
+  gavel: "/audio/sfx/gavel.mp3",
+  drumroll: "/audio/sfx/drumroll.mp3",
+  jingle: "/audio/sfx/jingle.mp3",
+  cheer: "/audio/sfx/cheer.mp3",
+  sparkle: "/audio/sfx/sparkle.mp3",
+} as const;
+type SampleName = keyof typeof SAMPLE_URLS;
+
+const GAINS: Record<SampleName, number> = {
+  gavel: 1,
+  drumroll: 0.8,
+  jingle: 0.7,
+  cheer: 0.6,
+  sparkle: 0.7,
+};
+const FADE_OUT_SECONDS = 0.25;
+const CHEER_GAP_MS = 600;
+
+const buffers = new Map<SampleName, AudioBuffer>();
+const pending = new Map<SampleName, Promise<void>>();
+const failed = new Set<SampleName>();
+let lastCheerAt = -Infinity;
+
+/** Fetch and decode a sample once. Never rejects; a failure is remembered. */
+function loadSample(name: SampleName, ctx: AudioContext): void {
+  if (buffers.has(name) || pending.has(name) || failed.has(name)) return;
+  const job = (async () => {
+    try {
+      const response = await fetch(SAMPLE_URLS[name]);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const bytes = await response.arrayBuffer();
+      buffers.set(name, await ctx.decodeAudioData(bytes));
+    } catch {
+      failed.add(name);
+    } finally {
+      pending.delete(name);
+    }
+  })();
+  pending.set(name, job);
+}
+
+function preloadAll(ctx: AudioContext): void {
+  for (const name of Object.keys(SAMPLE_URLS) as SampleName[]) {
+    loadSample(name, ctx);
+  }
+}
+
+/**
+ * Plays a decoded sample, optionally looping. Returns a stop function, or
+ * undefined when the sample isn't ready (the caller then uses its fallback).
+ */
+function startSample(
+  ctx: AudioContext,
+  name: SampleName,
+  loop: boolean,
+): (() => void) | undefined {
+  const buffer = buffers.get(name);
+  if (!buffer) {
+    loadSample(name, ctx);
+    return undefined;
+  }
+  try {
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = loop;
+    const gain = ctx.createGain();
+    gain.gain.value = GAINS[name];
+    source.connect(gain).connect(ctx.destination);
+    source.start();
+    let stopped = false;
+    const stop = () => {
+      if (stopped) return;
+      stopped = true;
+      active.delete(stop);
+      try {
+        const t = ctx.currentTime;
+        gain.gain.cancelScheduledValues(t);
+        gain.gain.setValueAtTime(gain.gain.value, t);
+        gain.gain.linearRampToValueAtTime(0.0001, t + FADE_OUT_SECONDS);
+        source.stop(t + FADE_OUT_SECONDS + 0.05);
+      } catch {
+        // Already stopped.
+      }
+    };
+    if (loop) active.add(stop);
+    return stop;
+  } catch {
+    return undefined;
+  }
+}
+
+/** A few quick sine notes: the stand-in when a recording can't load. */
+function synthNotes(ctx: AudioContext, notes: readonly number[]): void {
+  try {
+    const now = ctx.currentTime;
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      const gain = ctx.createGain();
+      const at = now + i * 0.09;
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.linearRampToValueAtTime(0.15, at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.5);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(at);
+      osc.stop(at + 0.55);
+    });
+  } catch {
+    // Sound is a garnish.
+  }
+}
+
+function playOneShot(name: SampleName, fallback: (ctx: AudioContext) => void) {
+  const ctx = readyContext();
+  if (!ctx) return;
+  if (!startSample(ctx, name, false)) fallback(ctx);
+}
+
+/** One gavel knock. */
+export function playGavel(): void {
+  playOneShot("gavel", synthGavel);
+}
+
+/** Sleigh bells, for the gift being named. */
+export function playJingle(): void {
+  playOneShot("jingle", (ctx) => synthNotes(ctx, [1568, 2093, 2637, 3136]));
+}
+
+/** Applause, at most once every 600 ms. */
+export function playCheer(): void {
+  const now = Date.now();
+  if (now - lastCheerAt < CHEER_GAP_MS) return;
+  lastCheerAt = now;
+  playOneShot("cheer", (ctx) => synthNotes(ctx, [392, 494, 587]));
+}
+
+/** A descending chime, for the gift tag. */
+export function playSparkle(): void {
+  playOneShot("sparkle", (ctx) => synthNotes(ctx, [2637, 2093, 1568, 1319]));
+}
+
+/**
+ * A drumroll that loops until the returned stop function runs, then fades
+ * out. Safe to call stop more than once.
+ */
+export function playDrumroll(): () => void {
+  const ctx = readyContext();
+  if (!ctx) return NOOP;
+  return startSample(ctx, "drumroll", true) ?? synthDrumroll(ctx);
+}
+
 /** Test hook: forget the context, the unlock and every running sound. */
 export function resetSoundForTests(): void {
   stopAll();
   context = null;
   unlocked = false;
   listeners.clear();
+  buffers.clear();
+  pending.clear();
+  failed.clear();
+  lastCheerAt = -Infinity;
 }

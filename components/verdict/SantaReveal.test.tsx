@@ -292,3 +292,46 @@ describe("SantaReveal sequence", () => {
     }
   });
 });
+
+describe("SantaReveal reason callback", () => {
+  function startWith(onReason: () => void, onDone: () => void) {
+    render(
+      <SantaReveal
+        verdict={verdict}
+        pick={pick}
+        recipient={recipient}
+        onReason={onReason}
+        onDone={onDone}
+      />,
+    );
+  }
+
+  it("fires when the gift and reason appear, before the reveal ends", () => {
+    const onReason = vi.fn();
+    const onDone = vi.fn();
+    startWith(onReason, onDone);
+    expect(onReason).not.toHaveBeenCalled();
+    advance(PLAN[0]!.afterMs + PLAN[1]!.afterMs + PLAN[2]!.afterMs);
+    expect(onReason).toHaveBeenCalledOnce();
+    expect(onDone).not.toHaveBeenCalled();
+    advance(REVEAL_DURATION_MS);
+    expect(onReason).toHaveBeenCalledOnce();
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it("fires once when skipped early", () => {
+    const onReason = vi.fn();
+    startWith(onReason, vi.fn());
+    fireEvent.click(document.querySelector("[data-skip-reveal]")!);
+    advance(REVEAL_DURATION_MS);
+    expect(onReason).toHaveBeenCalledOnce();
+  });
+
+  it("fires once under reduced motion", () => {
+    stubReducedMotion(true);
+    const onReason = vi.fn();
+    startWith(onReason, vi.fn());
+    advance(10);
+    expect(onReason).toHaveBeenCalledOnce();
+  });
+});

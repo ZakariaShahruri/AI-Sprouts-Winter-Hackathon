@@ -2,6 +2,7 @@ import { courtCopy } from "@/components/debate/courtCopy";
 import { plateStyle } from "@/components/debate/elfStyles";
 import { CHARACTERS } from "@/lib/characters";
 import type { CheerButtonsProps } from "@/lib/props";
+import { playCheer } from "@/lib/sound";
 import { ELF_IDS } from "@/lib/schemas";
 
 /** One "Applaud" button per counsel, each showing the gallery's count. */
@@ -23,7 +24,10 @@ export function CheerButtons({
             key={elf}
             type="button"
             disabled={disabled}
-            onClick={() => onCheer(elf)}
+            onClick={() => {
+              playCheer();
+              onCheer(elf);
+            }}
             style={plateStyle(elf)}
             className="surface-bench flex cursor-pointer flex-wrap items-baseline justify-center gap-x-2 px-3 py-2 font-semibold text-surface-paper hover:text-brass-bright disabled:cursor-not-allowed disabled:opacity-70 lg:justify-between"
           >
