@@ -12,8 +12,10 @@ import {
 import { DebateStage } from "@/components/debate/DebateStage";
 import { IdeaCards } from "@/components/ideas/IdeaCards";
 import { IdeaCardsSkeleton } from "@/components/ideas/IdeaCardsSkeleton";
+import { SantaDeliberation } from "@/components/judging/SantaDeliberation";
 import { useReplayGallery } from "@/hooks/useReplayGallery";
 import { SantaReveal } from "@/components/verdict/SantaReveal";
+import { SoundToggle } from "@/components/verdict/SoundToggle";
 import { PresetChips } from "@/components/workshop/PresetChips";
 import { RecipientForm } from "@/components/workshop/RecipientForm";
 import { useWorkshop } from "@/hooks/useWorkshop";
@@ -211,6 +213,7 @@ export function Workshop() {
     <main className="surface-wood min-h-screen px-4 pb-24 sm:px-6">
       <div className="mx-auto max-w-6xl">
         <header className="grid gap-3 py-14 text-center">
+          <SoundToggle className="justify-self-end" />
           <p className="caps text-brass-bright">
             The High Court of the North Pole Workshop
           </p>
@@ -310,9 +313,7 @@ export function Workshop() {
                 Skip this turn
               </button>
             ) : null}
-            {phase === "judging" ? (
-              <StatusLine>{copy.loading.santa}</StatusLine>
-            ) : null}
+            {phase === "judging" ? <SantaDeliberation /> : null}
           </Section>
         ) : null}
 

@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { waltFixture } from "@/lib/fixtures/walt";
 
@@ -23,6 +23,8 @@ describe("Stage lab", () => {
       "finished",
       "verdict",
       "verdict-no-note",
+      "deliberation",
+      "reveal",
     ]) {
       state(container, id);
     }
@@ -68,6 +70,26 @@ describe("Stage lab", () => {
     expect(
       state(container, "verdict-no-note").querySelector("[data-crowd-note]"),
     ).toBeNull();
+  });
+
+  it("replays the reveal, finishing it each time", async () => {
+    // Reduced motion, so each run finishes at once.
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: true }) as MediaQueryList),
+    );
+    const { container } = render(<StageLabPage />);
+    const reveal = state(container, "reveal");
+    expect(
+      await within(reveal).findByText("Reveals finished: 1"),
+    ).toBeVisible();
+    await userEvent.click(
+      within(reveal).getByRole("button", { name: "Replay reveal" }),
+    );
+    expect(
+      await within(reveal).findByText("Reveals finished: 2"),
+    ).toBeVisible();
+    vi.unstubAllGlobals();
   });
 
   it("takes each elf's latest mood from the record", () => {

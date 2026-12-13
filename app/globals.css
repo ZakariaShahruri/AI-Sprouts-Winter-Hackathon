@@ -267,3 +267,109 @@
     var(--shadow-lamp-sm);
   rotate: -8deg;
 }
+
+/* Santa's reveal and deliberation. Transform only on text, so contrast
+   holds at every frame (axe can run mid-animation). */
+@keyframes reveal-shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  15% {
+    transform: translate(-4px, 2px);
+  }
+  30% {
+    transform: translate(4px, -2px);
+  }
+  45% {
+    transform: translate(-3px, -1px);
+  }
+  60% {
+    transform: translate(3px, 1px);
+  }
+  80% {
+    transform: translate(-1px, 0);
+  }
+}
+
+@keyframes reveal-gavel {
+  0% {
+    transform: translateY(-10px) rotate(-4deg);
+  }
+  25% {
+    transform: translateY(4px) scale(1.06, 0.94);
+  }
+  55% {
+    transform: translateY(-2px) scale(0.98, 1.02);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes reveal-bang {
+  0% {
+    transform: scale(0) rotate(-12deg);
+  }
+  30% {
+    transform: scale(1.15) rotate(-8deg);
+  }
+  100% {
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+@keyframes reveal-stamp {
+  0% {
+    transform: scale(1.8) rotate(-3deg);
+  }
+  60% {
+    transform: scale(0.96) rotate(0deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes reveal-enter {
+  from {
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.reveal-shake {
+  animation: reveal-shake 420ms ease-out both;
+}
+
+.reveal-gavel {
+  animation: reveal-gavel 520ms cubic-bezier(0.3, 1.4, 0.6, 1) both;
+}
+
+.reveal-bang {
+  animation: reveal-bang 700ms ease-out both;
+}
+
+.reveal-stamp {
+  transform-origin: left center;
+  animation: reveal-stamp 480ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.reveal-enter,
+.deliberation-line {
+  animation: reveal-enter 500ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-shake,
+  .reveal-gavel,
+  .reveal-bang,
+  .reveal-stamp,
+  .reveal-enter,
+  .deliberation-line {
+    animation: none;
+  }
+}
