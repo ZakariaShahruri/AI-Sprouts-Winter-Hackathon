@@ -2,7 +2,7 @@
 
 Three elves argue about what to get someone for Christmas, and Santa settles it.
 
-You describe a (made up) person and a budget. Claude comes up with gift ideas that fit, then three elves, each with their own opinion about what makes a good gift, debate them live. You can shout from the gallery or cheer for an elf while they argue. At the end Santa gives each elf his ruling, picks the gift and writes it a gift tag.
+You describe a (made up) person and a budget. The AI comes up with gift ideas that fit, then three elves, each with their own opinion about what makes a good gift, debate them live. You can shout from the gallery or cheer for an elf while they argue. At the end Santa gives each elf his ruling, picks the gift and writes it a gift tag.
 
 Built for the AI Sprouts Winter Hackathon by Zakaria Shahruri and Salina Giri.
 
@@ -17,17 +17,17 @@ More about them in [docs/CHARACTERS.md](docs/CHARACTERS.md).
 
 ## Running it locally
 
-You need Node 24 and an Anthropic API key.
+You need Node 24 and an OpenAI API key.
 
 ```bash
 npm ci
-cp .env.example .env.local   # then put your key in ANTHROPIC_API_KEY
+cp .env.example .env.local   # then put your key in OPENAI_API_KEY
 npm run dev
 ```
 
 Open http://localhost:3000. Without a key or internet connection the app falls back to replaying recorded sessions for the sample recipients.
 
-To work without spending API credit, set `AI_MOCK=1` in `.env.local`. The app then answers from built-in sample data instead of calling Claude.
+To work without spending API credit, set `AI_MOCK=1` in `.env.local`. The app then answers from built-in sample data instead of calling OpenAI.
 
 ## Tests
 
@@ -40,11 +40,11 @@ CI runs both on every push. The tests never call the real API.
 
 ## How it works
 
-Each elf is its own Claude call with its own personality, and they all read the same running transcript, so they actually respond to each other. The gift ideas and Santa's verdict come back as structured data that we validate before showing it, and the server makes sure nothing goes over budget. The details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Each elf is its own AI call with its own personality, and they all read the same running transcript, so they actually respond to each other. The gift ideas and Santa's verdict come back as structured data that we validate before showing it, and the server makes sure nothing goes over budget. The details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Built with
 
-Next.js, TypeScript, Tailwind CSS, the Claude API, zod, Vitest and Playwright, with Vercel for hosting.
+Next.js, TypeScript, Tailwind CSS, the OpenAI API, zod, Vitest and Playwright, with Vercel for hosting.
 
 ## Credits
 
@@ -54,7 +54,7 @@ The elf and Santa illustrations are our own. Third-party libraries and their lic
 |---|---|
 | Next.js | MIT |
 | Tailwind CSS | MIT |
-| Anthropic TypeScript SDK | MIT |
+| OpenAI Node SDK | Apache-2.0 |
 | zod | MIT |
 | Motion | MIT |
 | canvas-confetti | ISC |
