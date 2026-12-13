@@ -33,6 +33,13 @@ function TranscriptLine({
       </p>
     );
   }
+  if (entry.kind === "santa") {
+    return (
+      <p>
+        <strong>Santa:</strong> {entry.text}
+      </p>
+    );
+  }
   if (entry.kind === "cheers") {
     const { bolt, holly, jinx } = entry.tally;
     return (

@@ -21,6 +21,11 @@ import {
 
 import { useDebate, type AfterTurn, type WorkshopStore } from "./useDebate";
 
+vi.mock("@/lib/flags", async (original) => {
+  const real = await original<typeof import("@/lib/flags")>();
+  return { flags: { ...real.flags, budgetAudit: false } };
+});
+
 const walt = getPreset("walt").recipient;
 const fixture = FIXTURES.walt;
 

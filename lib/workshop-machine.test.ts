@@ -533,3 +533,21 @@ describe("selectors", () => {
     expect(gifts).toContain(selectPick(done));
   });
 });
+
+describe("santa interruption", () => {
+  it("adds a santa line to the record while debating", () => {
+    const next = workshopReducer(debating, {
+      type: "santa-interrupted",
+      text: "Order!",
+    });
+    expect(next.transcript.at(-1)).toEqual({ kind: "santa", text: "Order!" });
+  });
+
+  it("ignores it outside the debate", () => {
+    const next = workshopReducer(ready, {
+      type: "santa-interrupted",
+      text: "Order!",
+    });
+    expect(next).toBe(ready);
+  });
+});

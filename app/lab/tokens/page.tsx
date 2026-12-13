@@ -248,6 +248,14 @@ function RecordLine({ entry, line }: { entry: TranscriptEntry; line: number }) {
       {line}
     </span>
   );
+  if (entry.kind === "santa") {
+    return (
+      <li className="relative mb-8 italic">
+        {number}
+        {entry.text}
+      </li>
+    );
+  }
   if (entry.kind === "heckle") {
     return (
       <li className="relative mb-8 italic">

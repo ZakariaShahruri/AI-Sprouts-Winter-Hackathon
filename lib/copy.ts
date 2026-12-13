@@ -146,6 +146,13 @@ export const copy = {
     recordLabel: "Official record",
     recordHead: "Official record of the hearing",
     fromGallery: "[From the gallery]",
+    fromBench: "[From the bench]",
+    auditLines: [
+      "Counsel will note the price tag. This court does not run on a bottomless sleigh.",
+      "Order! That gift is eating nearly the whole budget. Santa is watching the ledger.",
+      "The bench observes that the Naughty-or-Nice ledger frowns on extravagance.",
+      "Counsel, my reindeer carry presents, not second mortgages. Mind the budget.",
+    ],
     addressCourt: "Address the court",
     enterRecord: "Enter into the record",
     applaudGroup: "Applaud counsel",
