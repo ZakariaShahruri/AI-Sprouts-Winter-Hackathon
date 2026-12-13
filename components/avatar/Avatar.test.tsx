@@ -108,8 +108,8 @@ describe("Avatar", () => {
   });
 
   it("shows a labelled placeholder for characters not drawn yet", () => {
-    render(<Avatar character="holly" mood="teary" speaking />);
-    const svg = screen.getByRole("img", { name: "Holly, teary" });
+    render(<Avatar character="santa" mood="amused" speaking />);
+    const svg = screen.getByRole("img", { name: "Santa, amused" });
     expect(svg).toHaveAttribute("data-placeholder", "true");
     expect(svg).toHaveClass("avatar--speaking");
   });

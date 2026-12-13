@@ -10,19 +10,21 @@ describe("ElfAvatar", () => {
     expect(bolt).toHaveAttribute("data-character", "bolt");
   });
 
-  it("shows Holly and Jinx as placeholders in their figure colour", () => {
+  it("draws Holly and Jinx with their rigs", () => {
     render(
       <>
         <ElfAvatar elf="holly" mood="teary" />
         <ElfAvatar elf="jinx" mood="gleeful" />
       </>,
     );
-    const holly = screen.getByRole("img", { name: "Holly, teary" });
-    expect(holly).toHaveAttribute("data-placeholder", "true");
-    expect(holly.getAttribute("class")).toContain("fill-holly-figure");
-    expect(
-      screen.getByRole("img", { name: "Jinx, gleeful" }).getAttribute("class"),
-    ).toContain("fill-jinx-figure");
+    expect(screen.getByRole("img", { name: "Holly, teary" })).toHaveAttribute(
+      "data-character",
+      "holly",
+    );
+    expect(screen.getByRole("img", { name: "Jinx, gleeful" })).toHaveAttribute(
+      "data-character",
+      "jinx",
+    );
   });
 
   it("draws Santa for the verdict", () => {
