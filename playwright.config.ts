@@ -17,7 +17,8 @@ export default defineConfig({
   webServer: {
     command: `npm run build && npm run start -- -p ${PORT}`,
     url: BASE_URL,
-    env: { AI_MOCK: "1" },
+    // Fast pace keeps e2e quick; the app reads slower for people.
+    env: { AI_MOCK: "1", NEXT_PUBLIC_FAST_PACE: "1" },
     reuseExistingServer: false,
     timeout: 240_000,
   },
