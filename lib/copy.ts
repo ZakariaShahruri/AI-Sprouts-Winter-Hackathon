@@ -107,6 +107,8 @@ export const copy = {
       from: "From",
       fromName: "Santa's Workshop",
       download: "Download the gift tag",
+      sketchAlt: "Jinx's doodle of the gift",
+      sketchLoading: "Jinx is doodling...",
     },
     card: {
       heading: "Good to know",

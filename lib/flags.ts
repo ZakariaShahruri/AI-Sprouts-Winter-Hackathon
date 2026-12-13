@@ -17,7 +17,7 @@ export type Flags = Readonly<Record<FlagName, boolean>>;
 export const flags: Flags = Object.freeze({
   appeal: false,
   shareLink: false,
-  sketch: false,
+  sketch: true,
   interview: false,
   familyMode: false,
   budgetAudit: false,
