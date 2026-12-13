@@ -149,7 +149,7 @@ export const copy = {
     applaudGroup: "Applaud counsel",
     applaud: "Applaud {name}",
     cheers: "Cheers",
-    carryOn: "Carry on",
+    back: "Back",
     next: "Next",
     speakerTitle: "{name}, {title}",
     counsel: {

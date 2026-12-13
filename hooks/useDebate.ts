@@ -3,8 +3,13 @@
 import { useCallback, useMemo, useRef } from "react";
 
 import { resetTurnSkip, waitForReading } from "@/components/debate/readingWait";
+import {
+  exitReview,
+  isReviewing,
+  whenLive,
+} from "@/components/debate/reviewCursor";
 import type { DataSource } from "@/lib/data-source/types";
-import { remainingTurnMs } from "@/lib/pacing";
+import { remainingTurnMs, typingMs } from "@/lib/pacing";
 import type { ElfId } from "@/lib/schemas";
 import { createElfStreamSplitter } from "@/lib/stream";
 import {
@@ -121,6 +126,13 @@ export function useDebate(
       }
       // The next turn, or Santa, waits until this one has landed.
       if (!signal.aborted) await afterTurn({ text: spoken, startedAt }, signal);
+      // Review mode ("Back") holds the debate. Coming back to live, the
+      // turn gets its closing beat and voice again before the next starts.
+      while (await whenLive(signal)) {
+        if (signal.aborted) return;
+        const typed = Date.now() - typingMs(spoken.length);
+        await afterTurn({ text: spoken, startedAt: typed }, signal);
+      }
     },
     [afterTurn, send, store],
   );
@@ -146,9 +158,12 @@ export function useDebate(
       if (runningFor.current === signal) return;
       runningFor.current = signal;
       signal.addEventListener("abort", resetTurnSkip, { once: true });
+      signal.addEventListener("abort", exitReview, { once: true });
       let allowFailed = retrying;
       try {
         while (!signal.aborted) {
+          // Nothing new starts while "Back" reviews the record.
+          if (isReviewing() && (await whenLive(signal))) continue;
           const state = store.getState();
           if (state.phase === "judging") {
             await judge(signal);
@@ -165,6 +180,7 @@ export function useDebate(
         }
       } finally {
         signal.removeEventListener("abort", resetTurnSkip);
+        signal.removeEventListener("abort", exitReview);
         resetTurnSkip();
         if (runningFor.current === signal) runningFor.current = null;
       }

@@ -15,6 +15,11 @@ import {
   subscribeReadingWait,
 } from "@/components/debate/readingWait";
 import { NextButton } from "@/components/debate/NextButton";
+import {
+  canStepBack,
+  getReviewIndex,
+  subscribeReview,
+} from "@/components/debate/reviewCursor";
 import { SpeakerTitle } from "@/components/debate/SpeakerTitle";
 import { useTypewriter } from "@/components/debate/useTypewriter";
 import { formatPrice } from "@/lib/budget";
@@ -88,7 +93,11 @@ function RecordEntries({
   gifts,
   transcript,
   typing,
-}: Pick<RecordProps, "gifts" | "transcript"> & { typing?: TypingLine }) {
+  reviewIndex,
+}: Pick<RecordProps, "gifts" | "transcript"> & {
+  typing?: TypingLine;
+  reviewIndex: number | null;
+}) {
   let line = 0;
   return transcript.map((entry, index) => {
     if (entry.kind === "cheers") return null;
@@ -105,6 +114,7 @@ function RecordEntries({
         mood={entry.mood}
         championName={giftName(gifts, entry.championGiftId)}
         line={line}
+        reviewed={reviewIndex === index}
       />
     );
   });
@@ -187,14 +197,22 @@ function OfficialRecord({
   streamingText = "",
   onRetryTurn,
   typing,
-}: RecordProps & { typing: TypingLine }) {
+  reviewIndex,
+}: RecordProps & { typing: TypingLine; reviewIndex: number | null }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const failed = onRetryTurn !== undefined;
 
   useEffect(() => {
     const box = scrollRef.current;
-    if (box) box.scrollTop = box.scrollHeight;
-  }, [transcript.length, typing.text, activeElf, failed]);
+    if (!box) return;
+    // "Back" scrolls to the reviewed entry; otherwise follow the newest line.
+    const reviewed = box.querySelector<HTMLElement>("[data-reviewed]");
+    if (reviewed) {
+      box.scrollTop = reviewed.offsetTop - box.clientHeight / 3;
+    } else {
+      box.scrollTop = box.scrollHeight;
+    }
+  }, [transcript.length, typing.text, activeElf, failed, reviewIndex]);
 
   return (
     <div
@@ -213,6 +231,7 @@ function OfficialRecord({
           gifts={gifts}
           transcript={transcript}
           typing={activeElf ? undefined : typing}
+          reviewIndex={reviewIndex}
         />
       </ol>
       {activeElf && (
@@ -258,11 +277,20 @@ export function DebateStage({
     waiting,
     skipped,
   );
+  const reviewIndex = useSyncExternalStore(
+    subscribeReview,
+    getReviewIndex,
+    () => null,
+  );
+  const reviewed = reviewIndex === null ? undefined : transcript[reviewIndex];
+  const reviewedElf = reviewed?.kind === "elf" ? reviewed.elf : undefined;
   // An elf keeps speaking until the typewriter has caught up with the stream.
-  const speakingElf = activeElf ?? typing.catchingUp;
+  // While "Back" reviews the record, the reviewed elf has the floor.
+  const speakingElf = reviewedElf ?? activeElf ?? typing.catchingUp;
   const floor = failed
     ? undefined
-    : floorElf(transcript, activeElf, typing, waiting);
+    : (reviewedElf ?? floorElf(transcript, activeElf, typing, waiting));
+  const streaming = activeElf !== undefined;
   return (
     <section className="grid gap-6" aria-label={copy.court.recordHead}>
       <CourtBar recipient={recipient} />
@@ -296,8 +324,14 @@ export function DebateStage({
             streamingText={streamingText}
             onRetryTurn={onRetryTurn}
             typing={typing}
+            reviewIndex={reviewIndex}
           />
-          <NextButton visible={floor !== undefined} />
+          <NextButton
+            visible={floor !== undefined}
+            transcript={transcript}
+            canBack={canStepBack(transcript, streaming)}
+            streaming={streaming}
+          />
           {onHeckle && (
             <HeckleBar disabled={controlsDisabled} onHeckle={onHeckle} />
           )}

@@ -11,6 +11,8 @@ type Props = ChatBubbleProps & {
   mood?: ElfMood;
   /** The clerk's line number in the margin. */
   line?: number;
+  /** Marked while "Back" reviews this entry. */
+  reviewed?: boolean;
 };
 
 const ON_PAPER_BUTTON =
@@ -25,10 +27,17 @@ export function ChatBubble({
   onRetry,
   mood,
   line,
+  reviewed = false,
 }: Props) {
   const { name } = CHARACTERS[elf];
   return (
-    <li className="relative mb-8" data-entry="elf" data-status={status}>
+    <li
+      className={`relative mb-8 ${reviewed ? "outline-2 outline-offset-4 outline-brass" : ""}`}
+      data-entry="elf"
+      data-status={status}
+      data-reviewed={reviewed || undefined}
+      aria-current={reviewed ? "true" : undefined}
+    >
       {line !== undefined && <LineNumber line={line} />}
       <span
         data-speaker

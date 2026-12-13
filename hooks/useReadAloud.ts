@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
+import { isReviewing, subscribeReview } from "@/components/debate/reviewCursor";
 import { cancelSpeech, speak } from "@/lib/voices";
 import type { TranscriptEntry } from "@/lib/schemas";
 
@@ -15,7 +16,8 @@ type ReadAloudInput = {
 /**
  * Speaks each finished elf turn in order, then Santa's reason. Cancels on
  * reset, "Ask again" (the transcript shrinks) and when switched off. Lines
- * said before the toggle went on are not replayed.
+ * said before the toggle went on are not replayed. While "Back" reviews the
+ * record, new turns wait and are spoken on return to live.
  */
 export function useReadAloud({
   enabled,
@@ -25,6 +27,11 @@ export function useReadAloud({
   const spoken = useRef(0);
   const spokenReason = useRef<string | undefined>(undefined);
   const wasEnabled = useRef(false);
+  const reviewing = useSyncExternalStore(
+    subscribeReview,
+    isReviewing,
+    () => false,
+  );
 
   useEffect(() => {
     if (!enabled) {
@@ -43,6 +50,7 @@ export function useReadAloud({
       spoken.current = 0;
       spokenReason.current = undefined;
     }
+    if (reviewing) return;
     for (; spoken.current < transcript.length; spoken.current++) {
       const entry = transcript[spoken.current];
       if (entry?.kind === "elf") speak(entry.elf, entry.text);
@@ -54,7 +62,7 @@ export function useReadAloud({
       spokenReason.current = verdictReason;
       speak("santa", verdictReason);
     }
-  }, [enabled, transcript, verdictReason]);
+  }, [enabled, reviewing, transcript, verdictReason]);
 
   // Leaving the page stops the voices.
   useEffect(() => cancelSpeech, []);
