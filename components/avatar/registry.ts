@@ -1,4 +1,5 @@
 import { BOLT_RIG } from "./characters/bolt/moods";
+import { SANTA_RIG } from "./characters/santa/moods";
 import type { CharacterRig } from "./rig";
 import type { CharacterId } from "./types";
 
@@ -8,6 +9,7 @@ import type { CharacterId } from "./types";
  */
 const RIGS: Partial<Record<CharacterId, CharacterRig>> = {
   bolt: BOLT_RIG,
+  santa: SANTA_RIG,
 };
 
 export function getRig(character: CharacterId): CharacterRig | undefined {
