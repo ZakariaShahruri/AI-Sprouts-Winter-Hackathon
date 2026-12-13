@@ -8,6 +8,7 @@ import { copy } from "@/lib/copy";
 import { ElfBench, STAGE_ROW_CLASS } from "@/components/debate/ElfBench";
 import { plateStyle } from "@/components/debate/elfStyles";
 import { HeckleBar } from "@/components/debate/HeckleBar";
+import { SantaInterruption } from "@/components/debate/SantaInterruption";
 import { HeckleBubble } from "@/components/debate/HeckleBubble";
 import {
   isReadingWait,
@@ -104,6 +105,9 @@ function RecordEntries({
     line += 1;
     if (entry.kind === "heckle") {
       return <HeckleBubble key={index} entry={entry} line={line} />;
+    }
+    if (entry.kind === "santa") {
+      return <SantaInterruption key={index} text={entry.text} line={line} />;
     }
     return (
       <ChatBubble

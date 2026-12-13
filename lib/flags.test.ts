@@ -22,8 +22,9 @@ describe("flags", () => {
   it("turns everything off except finished features", () => {
     const on = Object.entries(flags)
       .filter(([, value]) => value)
-      .map(([name]) => name);
-    expect(on).toEqual(["rivalry"]);
+      .map(([name]) => name)
+      .sort();
+    expect(on).toEqual(["budgetAudit", "rivalry"]);
   });
 
   it("can't be changed at runtime", () => {

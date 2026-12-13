@@ -54,6 +54,7 @@ export function useReadAloud({
     for (; spoken.current < transcript.length; spoken.current++) {
       const entry = transcript[spoken.current];
       if (entry?.kind === "elf") speak(entry.elf, entry.text);
+      if (entry?.kind === "santa") speak("santa", entry.text);
     }
     if (!verdictReason) {
       if (spokenReason.current) cancelSpeech();

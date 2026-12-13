@@ -8,9 +8,11 @@ import {
   isReviewing,
   whenLive,
 } from "@/components/debate/reviewCursor";
+import { alreadyAudited, auditLine, isExtravagant } from "@/lib/budget-audit";
 import type { DataSource } from "@/lib/data-source/types";
+import { flags } from "@/lib/flags";
 import { remainingTurnMs, typingMs } from "@/lib/pacing";
-import type { ElfId } from "@/lib/schemas";
+import type { ElfId, Gift } from "@/lib/schemas";
 import { createElfStreamSplitter } from "@/lib/stream";
 import {
   canHeckle,
@@ -82,6 +84,27 @@ export function useDebate(
     [store],
   );
 
+  /** Santa interrupts once per debate if a champion is too pricey. Never throws. */
+  const auditBudget = useCallback(
+    (signal: AbortSignal, gifts: readonly Gift[]) => {
+      if (!flags.budgetAudit) return;
+      try {
+        const state = store.getState();
+        const last = state.transcript.at(-1);
+        if (last?.kind !== "elf" || alreadyAudited(state.transcript)) return;
+        const gift = gifts.find((item) => item.id === last.championGiftId);
+        if (!isExtravagant(gift, state.recipient?.budget ?? Infinity)) return;
+        send(signal, {
+          type: "santa-interrupted",
+          text: auditLine(state.turnIndex),
+        });
+      } catch {
+        // The audit is a bonus; the debate carries on regardless.
+      }
+    },
+    [send, store],
+  );
+
   const runTurn = useCallback(
     async (signal: AbortSignal) => {
       // "Next" applies to one turn only.
@@ -124,6 +147,7 @@ export function useDebate(
         send(signal, { type: "turn-failed", message: errorMessage(error) });
         return;
       }
+      auditBudget(signal, request.gifts);
       // The next turn, or Santa, waits until this one has landed.
       if (!signal.aborted) await afterTurn({ text: spoken, startedAt }, signal);
       // Review mode ("Back") holds the debate. Coming back to live, the
@@ -134,7 +158,7 @@ export function useDebate(
         await afterTurn({ text: spoken, startedAt: typed }, signal);
       }
     },
-    [afterTurn, send, store],
+    [afterTurn, auditBudget, send, store],
   );
 
   const judge = useCallback(
