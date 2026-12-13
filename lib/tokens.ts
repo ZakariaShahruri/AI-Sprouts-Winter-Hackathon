@@ -178,6 +178,18 @@ export const TEXT_PAIRS: readonly ColorPair[] = [
   },
   { fg: R["surface-paper"], bg: R.seal, use: "text", label: "paper on seal" },
   {
+    fg: R["surface-paper"],
+    bg: R["surface-bench"],
+    use: "text",
+    label: "paper on bench",
+  },
+  {
+    fg: R["surface-paper"],
+    bg: R.ink,
+    use: "text",
+    label: "paper on ink (selected)",
+  },
+  {
     fg: R.brass,
     bg: R["surface-wood"],
     use: "graphic",
@@ -217,7 +229,7 @@ export function isAllowedPair(fg: string, bg: string): boolean {
 /** Type scale in px. Tailwind: text-fine, text-label, text-body and so on. */
 export const TYPE_SCALE = {
   fine: 14,
-  label: 15,
+  label: 16,
   body: 18,
   record: 20,
   speaker: 28,
