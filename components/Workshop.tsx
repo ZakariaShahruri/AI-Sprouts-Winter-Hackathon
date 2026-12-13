@@ -19,6 +19,8 @@ import { GiftTagDownload } from "@/components/verdict/GiftTagDownload";
 import { judgmentCopy } from "@/components/verdict/judgmentCopy";
 import { SaveToNiceList } from "@/components/verdict/SaveToNiceList";
 import { SantaReveal } from "@/components/verdict/SantaReveal";
+import { ShareLinkButton } from "@/components/verdict/ShareLinkButton";
+import { SharedVerdict } from "@/components/verdict/SharedVerdict";
 import { SoundToggle } from "@/components/verdict/SoundToggle";
 import {
   ReadAloudToggle,
@@ -246,6 +248,7 @@ export function Workshop() {
   return (
     <main className="surface-wood min-h-screen px-4 pb-24 sm:px-6">
       <Snow />
+      <SharedVerdict />
       <div className="relative mx-auto max-w-6xl">
         <header className="grid gap-3 py-14 text-center">
           <div className="flex flex-wrap justify-end gap-3">
@@ -384,6 +387,14 @@ export function Workshop() {
                     byOrder: judgmentCopy.byOrder,
                     signOff: `${copy.verdict.tag.from} ${copy.verdict.tag.fromName}`,
                   }}
+                />
+              ) : null}
+              {verdictReason && revealedReason === verdictReason ? (
+                <ShareLinkButton
+                  className={QUIET_BUTTON}
+                  recipientName={workshop.santaRevealProps.recipient.name}
+                  gift={workshop.santaRevealProps.pick}
+                  verdict={workshop.santaRevealProps.verdict}
                 />
               ) : null}
               {verdictReason && revealedReason === verdictReason ? (

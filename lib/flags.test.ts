@@ -20,7 +20,7 @@ describe("flags", () => {
   });
 
   it("turns everything off except finished features", () => {
-    const finished = new Set(["rivalry", "sketch", "budgetAudit"]);
+    const finished = new Set(["budgetAudit", "rivalry", "shareLink", "sketch"]);
     for (const [name, value] of Object.entries(flags)) {
       expect(value).toBe(finished.has(name));
     }
