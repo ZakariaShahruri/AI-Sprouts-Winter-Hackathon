@@ -3,7 +3,9 @@
 import { useState, type ReactNode } from "react";
 
 import { DebateStage } from "@/components/debate/DebateStage";
+import { SantaDeliberation } from "@/components/judging/SantaDeliberation";
 import { SantaReveal } from "@/components/verdict/SantaReveal";
+import { SoundToggle } from "@/components/verdict/SoundToggle";
 import type { ElfMoods } from "@/lib/props";
 import { waltFixture } from "@/lib/fixtures/walt";
 import {
@@ -113,9 +115,44 @@ function FinishedDebate() {
   );
 }
 
+function RevealDemo() {
+  const [run, setRun] = useState(0);
+  const [doneCount, setDoneCount] = useState(0);
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-4">
+        <button
+          type="button"
+          className="nameplate cursor-pointer px-6 py-2 hover:bg-brass-bright"
+          onClick={() => setRun((current) => current + 1)}
+        >
+          Replay reveal
+        </button>
+        <SoundToggle />
+        <p className="text-body text-surface-paper" data-reveal-done>
+          Reveals finished: {doneCount}
+        </p>
+      </div>
+      <SantaReveal
+        key={run}
+        verdict={verdict}
+        pick={PICK}
+        recipient={recipient}
+        onDone={() => setDoneCount((count) => count + 1)}
+      />
+    </>
+  );
+}
+
 export function StageLab() {
   return (
     <>
+      <LabState id="deliberation" title="Santa deliberates">
+        <SantaDeliberation />
+      </LabState>
+      <LabState id="reveal" title="The reveal, on replay">
+        <RevealDemo />
+      </LabState>
       <LabState id="mid-stream" title="Mid-stream: Holly has the floor">
         <DebateStage
           gifts={ideas}
