@@ -8,26 +8,35 @@ import {
   waitForReading,
 } from "@/components/debate/readingWait";
 import { READING_PACE } from "@/lib/pacing";
-import { setReadAloudOn } from "@/lib/voices";
 
-const synth = { speaking: false, pending: false, cancel: vi.fn() };
+const voice = vi.hoisted(() => ({
+  busy: false,
+  release: () => {},
+  cancelSpeech: (() => {}) as () => void,
+}));
+
+vi.mock("@/lib/voices", () => ({
+  cancelSpeech: () => voice.cancelSpeech(),
+  whenSpeechIdle: (signal?: AbortSignal) =>
+    voice.busy
+      ? new Promise<void>((resolve) => {
+          voice.release = resolve;
+          signal?.addEventListener("abort", () => resolve(), { once: true });
+        })
+      : Promise.resolve(),
+}));
+
+const cancel = vi.fn();
 
 beforeEach(() => {
   vi.useFakeTimers();
-  synth.speaking = false;
-  synth.cancel.mockReset();
-  vi.stubGlobal("SpeechSynthesisUtterance", class {});
-  Object.defineProperty(window, "speechSynthesis", {
-    configurable: true,
-    value: synth,
-  });
+  voice.busy = false;
+  cancel.mockReset();
+  voice.cancelSpeech = cancel;
 });
 
 afterEach(() => {
   vi.useRealTimers();
-  vi.unstubAllGlobals();
-  Reflect.deleteProperty(window, "speechSynthesis");
-  window.localStorage.clear();
 });
 
 function track(promise: Promise<void>) {
@@ -54,8 +63,7 @@ describe("waitForReading", () => {
   });
 
   it("then waits for the voice, up to a cap", async () => {
-    setReadAloudOn(true);
-    synth.speaking = true;
+    voice.busy = true;
     const wait = track(
       waitForReading(1000, new AbortController().signal, READING_PACE),
     );
@@ -66,15 +74,14 @@ describe("waitForReading", () => {
   });
 
   it("carries on at once and stops the voice", async () => {
-    setReadAloudOn(true);
-    synth.speaking = true;
+    voice.busy = true;
     const wait = track(
       waitForReading(9000, new AbortController().signal, READING_PACE),
     );
     carryOn();
     await vi.advanceTimersByTimeAsync(0);
     expect(wait.done).toBe(true);
-    expect(synth.cancel).toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalled();
     expect(isReadingWait()).toBe(false);
   });
 
@@ -89,6 +96,6 @@ describe("waitForReading", () => {
 
   it("does nothing when carrying on with no wait", () => {
     carryOn();
-    expect(synth.cancel).not.toHaveBeenCalled();
+    expect(cancel).not.toHaveBeenCalled();
   });
 });

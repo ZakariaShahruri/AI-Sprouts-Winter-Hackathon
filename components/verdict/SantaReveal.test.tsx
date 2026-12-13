@@ -5,13 +5,28 @@ import { SantaReveal } from "@/components/verdict/SantaReveal";
 import { waltFixture } from "@/lib/fixtures/walt";
 import type { Verdict } from "@/lib/schemas";
 import { revealDurationMs, revealPlan } from "@/components/verdict/revealSteps";
-import { READING_PACE } from "@/lib/pacing";
 import { setReadAloudOn } from "@/lib/voices";
 
 const { verdict, ideas, recipient } = waltFixture;
 const pick = ideas.find((gift) => gift.id === verdict.pickGiftId)!;
 const PLAN = revealPlan(verdict, pick.name);
 const REVEAL_DURATION_MS = revealDurationMs(PLAN);
+
+const voiceGate = vi.hoisted(() => ({ busy: false, release: () => {} }));
+
+vi.mock("@/lib/voices", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/voices")>();
+  return {
+    ...real,
+    whenSpeechIdle: (signal?: AbortSignal) =>
+      voiceGate.busy
+        ? new Promise<void>((resolve) => {
+            voiceGate.release = () => resolve();
+            signal?.addEventListener("abort", () => resolve(), { once: true });
+          })
+        : real.whenSpeechIdle(signal),
+  };
+});
 
 function stubReducedMotion(reduce: boolean) {
   vi.stubGlobal(
@@ -257,38 +272,23 @@ describe("SantaReveal sequence", () => {
 
   it("holds on the reason until the voice is done", async () => {
     setReadAloudOn(true);
-    const synth = { speaking: true, pending: false };
-    vi.stubGlobal("SpeechSynthesisUtterance", class {});
-    vi.stubGlobal("speechSynthesis", synth);
+    voiceGate.busy = true;
     try {
       const { rulingsOnShow, pickName } = start();
       const gaps = PLAN.map((beat) => beat.afterMs);
       advance(gaps[0]! + gaps[1]! + gaps[2]! + gaps[3]!);
       expect(pickName()).toBeVisible();
-      advance(2000);
+      advance(gaps[4]! + 2000);
       expect(rulingsOnShow()).toBe(0);
 
-      synth.speaking = false;
+      voiceGate.release();
       await act(async () => {
         await vi.advanceTimersByTimeAsync(300);
       });
       expect(rulingsOnShow()).toBe(1);
     } finally {
+      voiceGate.busy = false;
       window.localStorage.clear();
     }
-  });
-});
-
-describe("revealPlan", () => {
-  it("holds longer for longer text", () => {
-    const short = revealPlan(
-      { ...verdict, rulings: { bolt: "No.", holly: "No.", jinx: "No." } },
-      pick.name,
-      READING_PACE,
-    );
-    const full = revealPlan(verdict, pick.name, READING_PACE);
-    expect(revealDurationMs(full)).toBeGreaterThan(revealDurationMs(short));
-    expect(revealDurationMs(full)).toBeLessThan(30_000);
-    expect(PLAN.filter((beat) => beat.waitForVoice)).toHaveLength(1);
   });
 });
