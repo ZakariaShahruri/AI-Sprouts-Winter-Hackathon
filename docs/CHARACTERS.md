@@ -71,6 +71,6 @@ His verdict always has the same shape:
 
 ## How a debate runs
 
-There are two rounds. In the first, each elf picks a gift and makes their case. In the second they respond to each other, and sometimes one changes sides. The first round goes Bolt, Holly, Jinx. In the second round, whoever took the most hits goes first.
+There are two rounds. In the first, each elf picks a gift and makes their case. In the second they respond to each other, and sometimes one changes sides. The first round goes Bolt, Holly, Jinx. The second round goes Bolt, Jinx, Holly, so Holly gets the last word before Santa rules.
 
 Things from the audience go into the transcript between turns. A heckle shows up as a line from the audience. Cheers show up as a running count for each elf. The elves can brag or sulk about the count, and Santa takes it into account a little.
