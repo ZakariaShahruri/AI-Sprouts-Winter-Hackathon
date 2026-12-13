@@ -1,6 +1,12 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import {
+  isReadingWait,
+  isTurnSkipped,
+  nextTurn,
+  waitForReading,
+} from "@/components/debate/readingWait";
 import { createFixtureSource } from "@/lib/data-source/fixture";
 import type { DataSource } from "@/lib/data-source/types";
 import { FIXTURES } from "@/lib/fixtures/registry";
@@ -228,6 +234,91 @@ describe("useDebate", () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
       expect(dispatched).toHaveLength(count);
       expect(waits).toHaveLength(1);
+    });
+  });
+
+  describe("Next", () => {
+    /** Pauses the given turn's stream after its first chunk until released. */
+    function gatedSource(gatedTurn: number) {
+      const base = createFixtureSource({ chunkSize: 12 });
+      let calls = 0;
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const source: DataSource = {
+        ...base,
+        async *streamElfTurn(request, signal) {
+          const turn = calls++;
+          let first = true;
+          for await (const chunk of base.streamElfTurn(request, signal)) {
+            yield chunk;
+            if (first && turn === gatedTurn) await gate;
+            first = false;
+          }
+        },
+      };
+      return { source, release };
+    }
+
+    /** A reading wait far longer than any test. */
+    const longWait: AfterTurn = (_turn, signal) =>
+      waitForReading(60_000, signal);
+
+    it("mid-stream: keeps the whole turn and moves on with no wait", async () => {
+      const { source, release } = gatedSource(0);
+      const { store, controller, getState } = testStore(source);
+      const { result } = renderHook(() =>
+        useDebate(store, { afterTurn: longWait }),
+      );
+
+      act(() => result.current.startDebate());
+      await waitFor(() => expect(getState().turn?.text).toBeTruthy());
+      act(() => nextTurn());
+      expect(isTurnSkipped()).toBe(true);
+      release();
+
+      await waitFor(() => expect(getState().transcript).toHaveLength(2));
+      const [first] = getState().transcript;
+      const expected = fixture.transcript.find((entry) => entry.kind === "elf");
+      expect(first?.kind === "elf" && first.text).toBe(
+        expected?.kind === "elf" && expected.text,
+      );
+      // The skip was for one turn: the second waits as usual.
+      expect(isTurnSkipped()).toBe(false);
+      await waitFor(() => expect(isReadingWait()).toBe(true));
+      act(() => controller.abort());
+    });
+
+    it("mid-voice on the last turn: goes straight to Santa", async () => {
+      const { store, getState } = testStore(createFixtureSource());
+      let turns = 0;
+      const lastWaits: AfterTurn = (turn, signal) =>
+        ++turns < 6 ? Promise.resolve() : longWait(turn, signal);
+      const { result } = renderHook(() =>
+        useDebate(store, { afterTurn: lastWaits }),
+      );
+
+      act(() => result.current.startDebate());
+      await waitFor(() => expect(isReadingWait()).toBe(true));
+      expect(getState().transcript).toHaveLength(6);
+      expect(getState().phase).toBe("debating");
+
+      act(() => nextTurn());
+      await waitFor(() => expect(getState().phase).toBe("verdict"));
+      expect(isTurnSkipped()).toBe(false);
+    });
+
+    it("clears the skip on reset", async () => {
+      const { source } = gatedSource(0);
+      const { store, controller, getState } = testStore(source);
+      const { result } = renderHook(() =>
+        useDebate(store, { afterTurn: longWait }),
+      );
+
+      act(() => result.current.startDebate());
+      await waitFor(() => expect(getState().turn?.text).toBeTruthy());
+      act(() => nextTurn());
+      act(() => controller.abort());
+      expect(isTurnSkipped()).toBe(false);
     });
   });
 });
