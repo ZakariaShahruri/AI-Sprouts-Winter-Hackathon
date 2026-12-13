@@ -1,4 +1,4 @@
-# Santa's Workshop Gift Finder
+# Objection, Santa!
 
 Three elves argue about what to get someone for Christmas, and Santa settles it.
 

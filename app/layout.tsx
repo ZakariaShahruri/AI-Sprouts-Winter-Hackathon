@@ -5,9 +5,9 @@ import { bodyFont, displayFont } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Santa's Workshop Gift Finder",
+  title: "Objection, Santa!",
   description:
-    "Three elves debate gift ideas and Santa picks the perfect present.",
+    "Three elves. One gift. Zero agreement. AI elves argue over gift ideas and Santa bangs the gavel.",
 };
 
 export default function RootLayout({

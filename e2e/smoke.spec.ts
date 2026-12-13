@@ -8,7 +8,7 @@ test("home page loads with the heading and passes axe", async ({ page }) => {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Santa's Workshop Gift Finder",
+      name: "Objection, Santa!",
     }),
   ).toBeVisible();
   await expectNoSeriousA11yViolations(page);

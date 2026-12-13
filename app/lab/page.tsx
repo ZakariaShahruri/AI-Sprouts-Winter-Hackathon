@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Lab | Santa's Workshop Gift Finder",
+  title: "Lab | Objection, Santa!",
 };
 
 type LabPage = { href: string; title: string };

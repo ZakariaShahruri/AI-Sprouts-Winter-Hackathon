@@ -4,8 +4,8 @@
  */
 export const copy = {
   app: {
-    title: "Santa's Workshop Gift Finder",
-    tagline: "Three elves argue. Santa decides. You get the perfect gift.",
+    title: "Objection, Santa!",
+    tagline: "Three elves. One gift. Zero agreement.",
   },
   form: {
     heading: "Who's on your list?",
