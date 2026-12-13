@@ -33,4 +33,20 @@ describe("ElfAvatar", () => {
       screen.getByRole("img", { name: "Santa, delighted" }),
     ).toBeInTheDocument();
   });
+
+  it("lets the rig move: listening by default, speaking on their turn", () => {
+    render(
+      <>
+        <ElfAvatar elf="bolt" mood="smug" />
+        <ElfAvatar elf="holly" mood="teary" speaking />
+      </>,
+    );
+    const bolt = screen.getByRole("img", { name: "Bolt, smug" });
+    const holly = screen.getByRole("img", { name: "Holly, teary" });
+    expect(bolt).toHaveClass("avatar--listening");
+    expect(holly).toHaveClass("avatar--speaking");
+    for (const figure of [bolt, holly]) {
+      expect(figure.getAttribute("class")).not.toMatch(/animate-none/);
+    }
+  });
 });

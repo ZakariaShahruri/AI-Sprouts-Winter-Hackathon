@@ -12,9 +12,22 @@ export type ElfBenchProps = {
 };
 
 /**
- * One counsel's bench: the portrait in its brass frame, the nameplate, the
- * counsel title and the gallery's cheer count. Stacks on phones, sits in a
- * row on wider screens.
+ * Frame classes for one counsel on the stage. The frame is wider than its
+ * column, so neighbours overlap by about 12%. The speaker steps forward.
+ */
+export function stageFrameClass(speaking: boolean): string {
+  return [
+    "frame-portrait -mx-[0.375rem] w-[6.5rem] sm:-mx-2 sm:w-32 [&_svg]:size-full",
+    "transition-transform duration-(--dur-base) ease-out",
+    speaking ? "-translate-y-1 scale-110" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * One counsel on the stage: the portrait in its brass frame, the nameplate
+ * and the gallery's cheer count. Three of these stand in a row on StageRow.
  */
 export function ElfBench({
   elf,
@@ -25,30 +38,32 @@ export function ElfBench({
   const { name } = CHARACTERS[elf];
   return (
     <li
-      className="surface-bench grid content-start justify-items-center gap-2 p-3 text-center lg:grid-cols-[8rem_1fr] lg:items-center lg:justify-items-start lg:gap-4 lg:p-4 lg:text-left"
+      className="relative grid content-start justify-items-center gap-2 text-center data-speaking:z-10"
       style={plateStyle(elf)}
       data-elf={elf}
       data-speaking={speaking || undefined}
       aria-current={speaking ? "true" : undefined}
     >
-      <div className="frame-portrait w-20 sm:w-28 lg:w-32 [&_svg]:size-full">
+      <div className={stageFrameClass(speaking)}>
         <ElfAvatar elf={elf} mood={mood} speaking={speaking} />
       </div>
-      <div className="grid justify-items-center gap-1 lg:justify-items-start">
-        <p className="nameplate px-2 sm:px-3">{name}</p>
-        <p className="hidden caps text-brass-bright sm:block">
-          {courtCopy.counsel[elf]}
-        </p>
-        <p className="flex flex-col items-center text-surface-paper sm:flex-row sm:items-baseline sm:gap-2">
-          <span
-            className="numerals font-body text-count font-semibold"
-            data-cheers={elf}
-          >
-            {cheers}
-          </span>
-          <span className="caps text-brass-bright">{courtCopy.cheers}</span>
-        </p>
-      </div>
+      <p className="nameplate px-2">{name}</p>
+      <p className="sr-only">{courtCopy.counsel[elf]}</p>
+      <p className="grid justify-items-center text-surface-paper">
+        <span
+          className="numerals font-body text-count font-semibold"
+          data-cheers={elf}
+        >
+          {cheers}
+        </span>
+        <span className="caps text-brass-bright">{courtCopy.cheers}</span>
+      </p>
     </li>
   );
 }
+
+/** The little stage the three counsel stand on, frames overlapping. */
+export const STAGE_ROW_CLASS = [
+  "relative mx-auto grid w-full max-w-sm grid-cols-[repeat(3,5.75rem)] justify-center px-3 pt-3 pb-4 sm:grid-cols-[repeat(3,7rem)]",
+  "before:absolute before:inset-x-0 before:top-[4.75rem] before:bottom-0 before:surface-bench sm:before:top-[5.75rem]",
+].join(" ");

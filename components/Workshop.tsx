@@ -14,6 +14,8 @@ import { IdeaCards } from "@/components/ideas/IdeaCards";
 import { IdeaCardsSkeleton } from "@/components/ideas/IdeaCardsSkeleton";
 import { SantaDeliberation } from "@/components/judging/SantaDeliberation";
 import { useReplayGallery } from "@/hooks/useReplayGallery";
+import { GiftTagDownload } from "@/components/verdict/GiftTagDownload";
+import { judgmentCopy } from "@/components/verdict/judgmentCopy";
 import { SantaReveal } from "@/components/verdict/SantaReveal";
 import { SoundToggle } from "@/components/verdict/SoundToggle";
 import {
@@ -23,6 +25,7 @@ import {
 import { useReadAloud } from "@/hooks/useReadAloud";
 import { PresetChips } from "@/components/workshop/PresetChips";
 import { RecipientForm } from "@/components/workshop/RecipientForm";
+import { Snow } from "@/components/workshop/Snow";
 import { useWorkshop } from "@/hooks/useWorkshop";
 import { copy } from "@/lib/copy";
 import { createFixtureSource } from "@/lib/data-source/fixture";
@@ -225,7 +228,8 @@ export function Workshop() {
 
   return (
     <main className="surface-wood min-h-screen px-4 pb-24 sm:px-6">
-      <div className="mx-auto max-w-6xl">
+      <Snow />
+      <div className="relative mx-auto max-w-6xl">
         <header className="grid gap-3 py-14 text-center">
           <div className="flex flex-wrap justify-end gap-3">
             <ReadAloudToggle />
@@ -350,6 +354,19 @@ export function Workshop() {
               onDone={() => setRevealedReason(verdictReason)}
             />
             <div className="flex flex-wrap gap-4">
+              {verdictReason && revealedReason === verdictReason ? (
+                <GiftTagDownload
+                  className={QUIET_BUTTON}
+                  tag={{
+                    recipientName: workshop.santaRevealProps.recipient.name,
+                    giftName: workshop.santaRevealProps.pick.name,
+                    poem: workshop.santaRevealProps.verdict.tagPoem,
+                    toLabel: copy.verdict.tag.to,
+                    byOrder: judgmentCopy.byOrder,
+                    signOff: `${copy.verdict.tag.from} ${copy.verdict.tag.fromName}`,
+                  }}
+                />
+              ) : null}
               <button
                 type="button"
                 className={BUTTON}
