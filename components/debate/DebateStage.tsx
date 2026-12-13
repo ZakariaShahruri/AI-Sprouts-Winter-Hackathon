@@ -5,7 +5,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { ChatBubble } from "@/components/debate/ChatBubble";
 import { CheerButtons } from "@/components/debate/CheerButtons";
 import { courtCopy } from "@/components/debate/courtCopy";
-import { ElfBench } from "@/components/debate/ElfBench";
+import { ElfBench, STAGE_ROW_CLASS } from "@/components/debate/ElfBench";
 import { plateStyle } from "@/components/debate/elfStyles";
 import { HeckleBar } from "@/components/debate/HeckleBar";
 import { HeckleBubble } from "@/components/debate/HeckleBubble";
@@ -239,7 +239,7 @@ export function DebateStage({
       <CourtBar recipient={recipient} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,24rem)_1fr]">
         <div className="grid content-start gap-4">
-          <ul className="grid grid-cols-3 gap-2 lg:grid-cols-1 lg:gap-4">
+          <ul className={STAGE_ROW_CLASS}>
             {ELF_IDS.map((elf) => (
               <ElfBench
                 key={elf}

@@ -7,9 +7,6 @@ import { CHARACTERS } from "@/lib/characters";
 import type { ElfAvatarProps } from "@/lib/props";
 import type { CharacterId } from "@/lib/schemas";
 
-// No motion until Stage 5: the rig's idle and speaking animations are held.
-const STILL = "[&_*]:animate-none! [&_*]:transition-none!";
-
 type CharacterFigureProps = {
   character: CharacterId;
   mood: string;
@@ -19,7 +16,9 @@ type CharacterFigureProps = {
 
 /**
  * A character in full colour: the drawn rig if there is one, otherwise a
- * placeholder in the character's figure colour.
+ * placeholder in the character's figure colour. The rig breathes and blinks
+ * while listening and bobs while speaking; avatar.css stills it under
+ * reduced motion.
  */
 export function CharacterFigure({
   character,
@@ -34,7 +33,6 @@ export function CharacterFigure({
         mood={mood}
         speaking={speaking}
         size={size}
-        className={STILL}
       />
     );
   }
