@@ -198,8 +198,9 @@ describe("SantaReveal sequence", () => {
     advance(700);
     expect(tag()).toBeVisible();
     expect(onDone).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Skip to the verdict" }))
-      .toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Skip to the verdict" }),
+    ).toBeVisible();
 
     advance(1100);
     expect(onDone).toHaveBeenCalledOnce();

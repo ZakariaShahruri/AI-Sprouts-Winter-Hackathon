@@ -37,9 +37,7 @@ describe("SantaDeliberation", () => {
     });
     expect(line()).toBe(deliberationLines[1]);
     act(() => {
-      vi.advanceTimersByTime(
-        LINE_INTERVAL_MS * (deliberationLines.length - 1),
-      );
+      vi.advanceTimersByTime(LINE_INTERVAL_MS * (deliberationLines.length - 1));
     });
     expect(line()).toBe(deliberationLines[0]);
   });
