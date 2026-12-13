@@ -4,6 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { CheerButtons } from "@/components/debate/CheerButtons";
 
+const sound = vi.hoisted(() => ({ playCheer: vi.fn() }));
+vi.mock("@/lib/sound", () => sound);
+
 const TALLY = { bolt: 1, holly: 3, jinx: 5 };
 
 describe("CheerButtons", () => {
@@ -29,5 +32,12 @@ describe("CheerButtons", () => {
     render(<CheerButtons tally={TALLY} onCheer={onCheer} disabled />);
     await userEvent.click(screen.getByRole("button", { name: /Applaud Jinx/ }));
     expect(onCheer).not.toHaveBeenCalled();
+  });
+
+  it("plays the cheer sound on each click", async () => {
+    sound.playCheer.mockClear();
+    render(<CheerButtons tally={TALLY} onCheer={() => {}} />);
+    await userEvent.click(screen.getByRole("button", { name: /Applaud Bolt/ }));
+    expect(sound.playCheer).toHaveBeenCalledOnce();
   });
 });

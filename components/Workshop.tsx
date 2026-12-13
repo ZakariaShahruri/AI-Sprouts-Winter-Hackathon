@@ -155,13 +155,14 @@ export function Workshop() {
   const { phase, error, state } = workshop;
   useReplayGallery(replay, state, workshop.cheer);
 
-  // Read aloud: elf turns as they finish, Santa's reason once revealed.
+  // Read aloud: elf turns as they finish, Santa's reason as soon as it appears.
   const [revealedReason, setRevealedReason] = useState<string>();
+  const [spokenReason, setSpokenReason] = useState<string>();
   const verdictReason = workshop.santaRevealProps?.verdict.reason;
   useReadAloud({
     enabled: useReadAloudOn(),
     transcript: state.transcript,
-    verdictReason: revealedReason === verdictReason ? verdictReason : undefined,
+    verdictReason: spokenReason === verdictReason ? verdictReason : undefined,
   });
 
   // The form remounts with a preset's details when one is picked.
@@ -351,6 +352,7 @@ export function Workshop() {
           <Section id="judgment" label="The judgment">
             <SantaReveal
               {...workshop.santaRevealProps}
+              onReason={() => setSpokenReason(verdictReason)}
               onDone={() => setRevealedReason(verdictReason)}
             />
             <div className="flex flex-wrap gap-4">

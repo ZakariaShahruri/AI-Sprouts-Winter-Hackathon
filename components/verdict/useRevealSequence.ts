@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/components/verdict/motion";
 import { REVEAL_STEP, type RevealBeat } from "@/components/verdict/revealSteps";
 import { PACING } from "@/lib/pacing";
-import { playGavel } from "@/lib/sound";
+import { playGavel, playJingle, playSparkle } from "@/lib/sound";
 import { isReadAloudOn, whenSpeechIdle } from "@/lib/voices";
 
 /**
@@ -17,16 +17,31 @@ import { isReadAloudOn, whenSpeechIdle } from "@/lib/voices";
 export function useRevealSequence(
   plan: readonly RevealBeat[],
   onDone?: () => void,
+  onReason?: () => void,
 ) {
   const planRef = useRef(plan);
   const [step, setStep] = useState<number>(REVEAL_STEP.strike);
   const timers = useRef<number[]>([]);
   const onDoneRef = useRef(onDone);
   const finished = useRef(false);
+  const onReasonRef = useRef(onReason);
+  const reasonShown = useRef(false);
 
   useEffect(() => {
     onDoneRef.current = onDone;
-  }, [onDone]);
+    onReasonRef.current = onReason;
+  }, [onDone, onReason]);
+
+  /** The reason is on screen: tell the caller, once (skip also lands here). */
+  const showReason = useCallback(() => {
+    if (reasonShown.current) return;
+    reasonShown.current = true;
+    try {
+      onReasonRef.current?.();
+    } catch {
+      // A failing callback must not take the verdict down with it.
+    }
+  }, []);
 
   const stopVoiceWait = useRef<AbortController | null>(null);
 
@@ -40,6 +55,7 @@ export function useRevealSequence(
   const finish = useCallback(() => {
     clearTimers();
     setStep(REVEAL_STEP.done);
+    showReason();
     if (finished.current) return;
     finished.current = true;
     try {
@@ -47,7 +63,7 @@ export function useRevealSequence(
     } catch {
       // A failing callback must not take the verdict down with it.
     }
-  }, [clearTimers]);
+  }, [clearTimers, showReason]);
 
   useEffect(() => {
     if (finished.current) return;
@@ -56,7 +72,11 @@ export function useRevealSequence(
     };
     later(0, playGavel);
     if (prefersReducedMotion()) {
-      later(0, finish);
+      later(0, () => {
+        playJingle();
+        playSparkle();
+        finish();
+      });
       return clearTimers;
     }
 
@@ -66,6 +86,11 @@ export function useRevealSequence(
       if (!beat) return;
       if (beat.step >= REVEAL_STEP.done) finish();
       else setStep((current) => Math.max(current, beat.step));
+      if (beat.step === REVEAL_STEP.gift) {
+        playJingle();
+        showReason();
+      }
+      if (beat.step === REVEAL_STEP.tag) playSparkle();
       queue(index + 1);
     };
     const queue = (index: number) => {
@@ -88,7 +113,7 @@ export function useRevealSequence(
     };
     queue(0);
     return clearTimers;
-  }, [clearTimers, finish]);
+  }, [clearTimers, finish, showReason]);
 
   return { step, done: step >= REVEAL_STEP.done, skip: finish };
 }
