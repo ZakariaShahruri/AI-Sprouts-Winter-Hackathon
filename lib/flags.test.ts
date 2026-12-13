@@ -18,8 +18,11 @@ describe("flags", () => {
     );
   });
 
-  it("turns everything off by default", () => {
-    for (const value of Object.values(flags)) expect(value).toBe(false);
+  it("turns unfinished flags off", () => {
+    const finished = ["shareLink"];
+    for (const [name, value] of Object.entries(flags)) {
+      if (!finished.includes(name)) expect(value).toBe(false);
+    }
   });
 
   it("can't be changed at runtime", () => {

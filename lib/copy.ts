@@ -117,6 +117,15 @@ export const copy = {
       priceNote: "Prices are elf estimates, not quotes.",
     },
     askAgain: "Ask the elves again",
+    share: {
+      copy: "Copy the verdict link",
+      copied: "Verdict link copied",
+      tooLong: "This verdict is too grand to fit in a link.",
+      sharedHeading: "A verdict from Santa's Workshop",
+      findYourOwn: "Find your own gift",
+      badLink:
+        "Oh dear, the elves can't read this verdict link. It may have been torn in the post.",
+    },
     save: "Save to the Nice List",
     saved: "Saved to the Nice List",
     fallbackReason:
