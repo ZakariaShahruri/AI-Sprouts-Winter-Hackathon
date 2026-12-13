@@ -373,3 +373,24 @@
     animation: none;
   }
 }
+
+/* Falling snow behind the page. Transform only; off under reduced motion. */
+@keyframes snow-fall {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(var(--snow-drift, 0), 105vh, 0);
+  }
+}
+
+.snow-flake {
+  animation: snow-fall linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow {
+    display: none;
+  }
+}
