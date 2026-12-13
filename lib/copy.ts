@@ -92,6 +92,7 @@ export const copy = {
     },
     retryTurn: "Try that turn again",
     callSanta: "Call Santa",
+    skipTurn: "Skip this turn",
   },
   verdict: {
     heading: "Santa's verdict",
@@ -105,7 +106,7 @@ export const copy = {
       to: "To",
       from: "From",
       fromName: "Santa's Workshop",
-      download: "Download tag",
+      download: "Download the gift tag",
     },
     card: {
       heading: "Good to know",
@@ -120,6 +121,45 @@ export const copy = {
     saved: "Saved to the Nice List",
     fallbackReason:
       "Santa's pen ran out of ink, so the elves counted the votes. This gift had the most support and fits the budget.",
+  },
+  reveal: {
+    skip: "Skip to the verdict",
+    bang: "Bang!",
+    sound: "Courtroom sound",
+    soundOn: "on",
+    soundOff: "off",
+  },
+  deliberation: [
+    "The court reviews the exhibits…",
+    "Santa consults the Naughty-or-Nice ledger…",
+    "Bolt objects to the pace…",
+    "Holly dabs her eyes with a mitten…",
+    "Jinx is told to sit down. Again.",
+    "Santa strokes his beard, gravely…",
+  ],
+  court: {
+    presiding: "The Hon. S. Claus, presiding",
+    inRe: "In re",
+    budget: "budget",
+    recordLabel: "Official record",
+    recordHead: "Official record of the hearing",
+    fromGallery: "[From the gallery]",
+    addressCourt: "Address the court",
+    enterRecord: "Enter into the record",
+    applaudGroup: "Applaud counsel",
+    applaud: "Applaud {name}",
+    cheers: "Cheers",
+    carryOn: "Carry on",
+    counsel: {
+      bolt: "Counsel for the Useful",
+      holly: "Counsel for the Heartfelt",
+      jinx: "Counsel for the Spectacular",
+    },
+  },
+  readAloud: {
+    label: "Read aloud",
+    on: "on",
+    off: "off",
   },
   list: {
     heading: "The Nice List",

@@ -2,7 +2,6 @@
 
 import { useId, useState, type FormEvent } from "react";
 
-import { courtCopy } from "@/components/debate/courtCopy";
 import { copy } from "@/lib/copy";
 import type { HeckleBarProps } from "@/lib/props";
 import { HECKLE_MAX } from "@/lib/schemas";
@@ -23,7 +22,7 @@ export function HeckleBar({ disabled = false, onHeckle }: HeckleBarProps) {
   return (
     <form className="grid gap-2" onSubmit={submit} data-heckle-bar>
       <label htmlFor={id} className="caps text-brass-bright">
-        {courtCopy.addressCourt}
+        {copy.court.addressCourt}
       </label>
       <div className="flex flex-wrap gap-4">
         <input
@@ -42,7 +41,7 @@ export function HeckleBar({ disabled = false, onHeckle }: HeckleBarProps) {
           disabled={disabled || trimmed.length === 0}
           className="nameplate cursor-pointer hover:bg-brass-bright disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:bg-brass"
         >
-          {courtCopy.enterRecord}
+          {copy.court.enterRecord}
         </button>
       </div>
     </form>

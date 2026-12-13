@@ -1,12 +1,11 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { deliberationLines } from "@/components/judging/deliberationCopy";
+import { copy } from "@/lib/copy";
 import {
   LINE_INTERVAL_MS,
   SantaDeliberation,
 } from "@/components/judging/SantaDeliberation";
-import { copy } from "@/lib/copy";
 
 const stopDrumroll = vi.fn();
 vi.mock("@/lib/sound", () => ({ playDrumroll: () => stopDrumroll }));
@@ -31,15 +30,15 @@ describe("SantaDeliberation", () => {
     const { container } = render(<SantaDeliberation />);
     const line = () =>
       container.querySelector("[data-deliberation-line]")?.textContent;
-    expect(line()).toBe(deliberationLines[0]);
+    expect(line()).toBe(copy.deliberation[0]);
     act(() => {
       vi.advanceTimersByTime(LINE_INTERVAL_MS);
     });
-    expect(line()).toBe(deliberationLines[1]);
+    expect(line()).toBe(copy.deliberation[1]);
     act(() => {
-      vi.advanceTimersByTime(LINE_INTERVAL_MS * (deliberationLines.length - 1));
+      vi.advanceTimersByTime(LINE_INTERVAL_MS * (copy.deliberation.length - 1));
     });
-    expect(line()).toBe(deliberationLines[0]);
+    expect(line()).toBe(copy.deliberation[0]);
   });
 
   it("stops the drumroll when Santa is done deliberating", () => {

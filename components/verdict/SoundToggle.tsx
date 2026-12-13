@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-import { revealCopy } from "@/components/verdict/revealCopy";
+import { copy } from "@/lib/copy";
 import {
   isSoundOn,
   setSoundOn,
@@ -48,9 +48,9 @@ export function SoundToggle({ className }: { className?: string }) {
         .join(" ")}
       data-sound-toggle
     >
-      {revealCopy.sound}
+      {copy.reveal.sound}
       <span aria-hidden="true">
-        : {on ? revealCopy.soundOn : revealCopy.soundOff}
+        : {on ? copy.reveal.soundOn : copy.reveal.soundOff}
       </span>
     </button>
   );

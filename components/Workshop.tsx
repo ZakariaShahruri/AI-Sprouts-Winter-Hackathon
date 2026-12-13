@@ -332,7 +332,7 @@ export function Workshop() {
                 className={QUIET_BUTTON}
                 onClick={workshop.skipTurn}
               >
-                Skip this turn
+                {copy.debate.skipTurn}
               </button>
             ) : null}
             {phase === "judging" ? <SantaDeliberation /> : null}

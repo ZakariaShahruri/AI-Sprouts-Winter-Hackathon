@@ -2,15 +2,13 @@
 
 import { useState } from "react";
 
+import { copy } from "@/lib/copy";
 import {
   drawGiftTag,
   giftTagFileName,
   pageFonts,
   type GiftTagImage,
 } from "@/components/verdict/giftTagImage";
-
-// Brief wording; copy.verdict.tag.download says "Download tag".
-const LABEL = "Download the gift tag";
 
 type GiftTagDownloadProps = {
   tag: GiftTagImage;
@@ -54,7 +52,7 @@ export function GiftTagDownload({ tag, className }: GiftTagDownloadProps) {
         }
       }}
     >
-      {LABEL}
+      {copy.verdict.tag.download}
     </button>
   );
 }

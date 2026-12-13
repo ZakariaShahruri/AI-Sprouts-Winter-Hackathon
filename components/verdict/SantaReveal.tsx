@@ -7,7 +7,7 @@ import { plateStyle } from "@/components/debate/elfStyles";
 import { GiftCard } from "@/components/verdict/GiftCard";
 import { GiftTag } from "@/components/verdict/GiftTag";
 import { judgmentCopy } from "@/components/verdict/judgmentCopy";
-import { revealCopy } from "@/components/verdict/revealCopy";
+import { copy } from "@/lib/copy";
 import { revealProps } from "@/components/verdict/revealProps";
 import {
   REVEAL_STEP,
@@ -16,7 +16,6 @@ import {
 } from "@/components/verdict/revealSteps";
 import { Rulings } from "@/components/verdict/Rulings";
 import { useRevealSequence } from "@/components/verdict/useRevealSequence";
-import { copy } from "@/lib/copy";
 import type { SantaRevealProps } from "@/lib/props";
 
 /**
@@ -59,7 +58,7 @@ export function SantaReveal({
           className="cursor-pointer justify-self-end border border-brass-bright px-6 py-2 text-label text-brass-bright caps hover:bg-surface-bench"
           data-skip-reveal
         >
-          {revealCopy.skip}
+          {copy.reveal.skip}
         </button>
       )}
 
@@ -90,7 +89,7 @@ export function SantaReveal({
                 aria-hidden="true"
                 className="reveal-bang absolute -top-4 -right-6 bg-seal px-2 py-1 font-display text-lede text-surface-paper"
               >
-                {revealCopy.bang}
+                {copy.reveal.bang}
               </span>
             ) : null}
           </div>
