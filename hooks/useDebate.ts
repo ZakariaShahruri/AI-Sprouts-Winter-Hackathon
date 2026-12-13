@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef } from "react";
 
-import { waitForReading } from "@/components/debate/readingWait";
+import { resetTurnSkip, waitForReading } from "@/components/debate/readingWait";
 import type { DataSource } from "@/lib/data-source/types";
 import { remainingTurnMs } from "@/lib/pacing";
 import type { ElfId } from "@/lib/schemas";
@@ -79,6 +79,8 @@ export function useDebate(
 
   const runTurn = useCallback(
     async (signal: AbortSignal) => {
+      // "Next" applies to one turn only.
+      resetTurnSkip();
       send(signal, { type: "turn-started" });
       const startedAt = Date.now();
       const state = store.getState();
@@ -143,6 +145,7 @@ export function useDebate(
       const signal = store.getSignal();
       if (runningFor.current === signal) return;
       runningFor.current = signal;
+      signal.addEventListener("abort", resetTurnSkip, { once: true });
       let allowFailed = retrying;
       try {
         while (!signal.aborted) {
@@ -161,6 +164,8 @@ export function useDebate(
           await runTurn(signal);
         }
       } finally {
+        signal.removeEventListener("abort", resetTurnSkip);
+        resetTurnSkip();
         if (runningFor.current === signal) runningFor.current = null;
       }
     },

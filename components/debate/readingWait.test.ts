@@ -2,8 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  carryOn,
   isReadingWait,
+  isTurnSkipped,
+  nextTurn,
+  resetTurnSkip,
+  SKIP_SETTLE_MS,
   subscribeReadingWait,
   waitForReading,
 } from "@/components/debate/readingWait";
@@ -36,6 +39,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  resetTurnSkip();
   vi.useRealTimers();
 });
 
@@ -73,12 +77,14 @@ describe("waitForReading", () => {
     expect(wait.done).toBe(true);
   });
 
-  it("carries on at once and stops the voice", async () => {
+  it("moves on at once mid-voice and stops the voice", async () => {
     voice.busy = true;
     const wait = track(
       waitForReading(9000, new AbortController().signal, READING_PACE),
     );
-    carryOn();
+    await vi.advanceTimersByTimeAsync(9500);
+    expect(wait.done).toBe(false);
+    nextTurn();
     await vi.advanceTimersByTimeAsync(0);
     expect(wait.done).toBe(true);
     expect(cancel).toHaveBeenCalled();
@@ -94,8 +100,33 @@ describe("waitForReading", () => {
     expect(isReadingWait()).toBe(false);
   });
 
-  it("does nothing when carrying on with no wait", () => {
-    carryOn();
+  it("skipped mid-stream: no wait, and the turn's voice line is dropped", async () => {
+    nextTurn();
+    expect(isTurnSkipped()).toBe(true);
+    cancel.mockClear();
+    const wait = track(
+      waitForReading(9000, new AbortController().signal, READING_PACE),
+    );
+    expect(isReadingWait()).toBe(false);
+    await vi.advanceTimersByTimeAsync(SKIP_SETTLE_MS - 1);
+    expect(wait.done).toBe(false);
     expect(cancel).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(wait.done).toBe(true);
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops the voice and marks the turn skipped until reset", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeReadingWait(listener);
+    nextTurn();
+    nextTurn();
+    expect(cancel).toHaveBeenCalledTimes(2);
+    expect(isTurnSkipped()).toBe(true);
+    expect(listener).toHaveBeenCalledTimes(1);
+    resetTurnSkip();
+    expect(isTurnSkipped()).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(2);
+    unsubscribe();
   });
 });

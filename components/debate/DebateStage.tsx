@@ -10,10 +10,12 @@ import { plateStyle } from "@/components/debate/elfStyles";
 import { HeckleBar } from "@/components/debate/HeckleBar";
 import { HeckleBubble } from "@/components/debate/HeckleBubble";
 import {
-  carryOn,
   isReadingWait,
+  isTurnSkipped,
   subscribeReadingWait,
 } from "@/components/debate/readingWait";
+import { NextButton } from "@/components/debate/NextButton";
+import { SpeakerTitle } from "@/components/debate/SpeakerTitle";
 import { useTypewriter } from "@/components/debate/useTypewriter";
 import { formatPrice } from "@/lib/budget";
 import type { DebateStageProps } from "@/lib/props";
@@ -128,6 +130,10 @@ function useReadingWait(): boolean {
   return useSyncExternalStore(subscribeReadingWait, isReadingWait, () => false);
 }
 
+function useTurnSkipped(): boolean {
+  return useSyncExternalStore(subscribeReadingWait, isTurnSkipped, () => false);
+}
+
 /**
  * Types the current turn at reading pace. It keeps typing after the turn is
  * entered in the record, until the debate moves on.
@@ -137,6 +143,7 @@ function useTypingLine(
   activeElf: ElfId | undefined,
   streamingText: string,
   waiting: boolean,
+  skipped: boolean,
 ): TypingLine {
   const index = activeElf ? undefined : lastElfIndex(transcript);
   const entry = index === undefined ? undefined : transcript[index];
@@ -145,12 +152,27 @@ function useTypingLine(
   const key = activeElf
     ? countLines(transcript) + 1
     : countLines(transcript.slice(0, (index ?? 0) + 1));
-  const text = useTypewriter(target, key, activeElf !== undefined || waiting);
+  // "Next" shows everything that has arrived at once.
+  const animate = (activeElf !== undefined || waiting) && !skipped;
+  const text = useTypewriter(target, key, animate);
   const catchingUp =
     entry?.kind === "elf" && text.length < entry.text.length
       ? entry.elf
       : undefined;
   return { index, text, catchingUp };
+}
+
+/** The elf who has the floor: streaming, still typing, or in the reading wait. */
+function floorElf(
+  transcript: readonly TranscriptEntry[],
+  activeElf: ElfId | undefined,
+  typing: TypingLine,
+  waiting: boolean,
+): ElfId | undefined {
+  if (activeElf ?? typing.catchingUp) return activeElf ?? typing.catchingUp;
+  if (!waiting) return undefined;
+  const last = transcript[lastElfIndex(transcript)];
+  return last?.kind === "elf" ? last.elf : undefined;
 }
 
 /**
@@ -208,21 +230,6 @@ function OfficialRecord({
   );
 }
 
-/** The presenter's fast-forward, shown while the debate waits. */
-function CarryOnButton() {
-  if (!useReadingWait()) return null;
-  return (
-    <button
-      type="button"
-      onClick={carryOn}
-      className="cursor-pointer justify-self-end border border-brass-bright px-6 py-2 text-label text-brass-bright caps hover:bg-surface-bench"
-      data-carry-on
-    >
-      {copy.court.carryOn}
-    </button>
-  );
-}
-
 /**
  * The hearing: the court bar, the three counsel on their benches, and the
  * debate typed onto the official record.
@@ -243,14 +250,19 @@ export function DebateStage({
   const cheers = tally ?? lastTally(transcript);
   const failed = onRetryTurn !== undefined;
   const waiting = useReadingWait();
+  const skipped = useTurnSkipped();
   const typing = useTypingLine(
     transcript,
     activeElf,
     streamingText ?? "",
     waiting,
+    skipped,
   );
   // An elf keeps speaking until the typewriter has caught up with the stream.
   const speakingElf = activeElf ?? typing.catchingUp;
+  const floor = failed
+    ? undefined
+    : floorElf(transcript, activeElf, typing, waiting);
   return (
     <section className="grid gap-6" aria-label={copy.court.recordHead}>
       <CourtBar recipient={recipient} />
@@ -267,6 +279,7 @@ export function DebateStage({
               />
             ))}
           </ul>
+          <SpeakerTitle elf={floor} />
           {onCheer && (
             <CheerButtons
               tally={cheers}
@@ -284,7 +297,7 @@ export function DebateStage({
             onRetryTurn={onRetryTurn}
             typing={typing}
           />
-          <CarryOnButton />
+          <NextButton visible={floor !== undefined} />
           {onHeckle && (
             <HeckleBar disabled={controlsDisabled} onHeckle={onHeckle} />
           )}
