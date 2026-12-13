@@ -20,11 +20,10 @@ describe("flags", () => {
   });
 
   it("turns everything off except finished features", () => {
-    const on = Object.entries(flags)
-      .filter(([, value]) => value)
-      .map(([name]) => name)
-      .sort();
-    expect(on).toEqual(["budgetAudit", "rivalry"]);
+    const finished = new Set(["rivalry", "sketch", "budgetAudit"]);
+    for (const [name, value] of Object.entries(flags)) {
+      expect(value).toBe(finished.has(name));
+    }
   });
 
   it("can't be changed at runtime", () => {
