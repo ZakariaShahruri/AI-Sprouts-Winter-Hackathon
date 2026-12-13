@@ -212,10 +212,18 @@ export const CheersEntrySchema = z.object({
 });
 export type CheersEntry = z.infer<typeof CheersEntrySchema>;
 
+/** Santa interrupting the debate from the bench (budget audit). */
+export const SantaEntrySchema = z.object({
+  kind: z.literal("santa"),
+  text: z.string().trim().min(1).max(200),
+});
+export type SantaEntry = z.infer<typeof SantaEntrySchema>;
+
 export const TranscriptEntrySchema = z.discriminatedUnion("kind", [
   ElfEntrySchema,
   HeckleEntrySchema,
   CheersEntrySchema,
+  SantaEntrySchema,
 ]);
 export type TranscriptEntry = z.infer<typeof TranscriptEntrySchema>;
 
