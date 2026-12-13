@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { elfTurns } from "@/lib/fixtures/fixture";
-import { FIXTURES } from "@/lib/fixtures/registry";
+import { FIXTURE_IDS, FIXTURES } from "@/lib/fixtures/registry";
 import { getPreset } from "@/lib/presets";
 import {
   EXCLUDE_MAX,
@@ -74,15 +74,24 @@ function finishedDebate(): WorkshopState {
 }
 
 describe("debate order", () => {
-  it("is Bolt, Holly, Jinx in both rounds", () => {
+  it("is Bolt, Holly, Jinx, then Bolt, Jinx, Holly", () => {
     expect(DEBATE_ORDER).toEqual([
       { elf: "bolt", round: 1 },
       { elf: "holly", round: 1 },
       { elf: "jinx", round: 1 },
       { elf: "bolt", round: 2 },
-      { elf: "holly", round: 2 },
       { elf: "jinx", round: 2 },
+      { elf: "holly", round: 2 },
     ]);
+  });
+
+  it("matches the speaking order of every recorded fixture", () => {
+    for (const id of FIXTURE_IDS) {
+      const speakers = FIXTURES[id].transcript.flatMap((entry) =>
+        entry.kind === "elf" ? [entry.elf] : [],
+      );
+      expect(speakers, id).toEqual(DEBATE_ORDER.map(({ elf }) => elf));
+    }
   });
 });
 

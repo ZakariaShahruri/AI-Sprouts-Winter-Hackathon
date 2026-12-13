@@ -89,8 +89,8 @@ describe("useWorkshop with the fixture source", () => {
       "holly1",
       "jinx1",
       "bolt2",
-      "holly2",
       "jinx2",
+      "holly2",
     ]);
     expect(turnRequests[0]!.transcript).toEqual([]);
     expect(turnRequests[1]!.transcript.slice(1)).toEqual([
