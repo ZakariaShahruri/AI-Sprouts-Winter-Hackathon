@@ -186,7 +186,8 @@ describe("useDebate", () => {
       act(() => result.current.startDebate());
       await waitFor(() => expect(waits).toHaveLength(1));
       expect(getState().transcript).toHaveLength(1);
-      expect(waits[0]?.text).toBe(getState().transcript[0]?.text);
+      const [first] = getState().transcript;
+      expect(first?.kind === "elf" && first.text).toBe(waits[0]?.text);
       expect(getState().turn?.status).not.toBe("streaming");
 
       act(() => waits[0]?.release());

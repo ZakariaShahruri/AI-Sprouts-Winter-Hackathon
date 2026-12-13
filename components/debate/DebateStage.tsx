@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import { ChatBubble } from "@/components/debate/ChatBubble";
 import { CheerButtons } from "@/components/debate/CheerButtons";
@@ -9,6 +9,12 @@ import { ElfBench } from "@/components/debate/ElfBench";
 import { plateStyle } from "@/components/debate/elfStyles";
 import { HeckleBar } from "@/components/debate/HeckleBar";
 import { HeckleBubble } from "@/components/debate/HeckleBubble";
+import {
+  carryOn,
+  isReadingWait,
+  subscribeReadingWait,
+} from "@/components/debate/readingWait";
+import { useTypewriter } from "@/components/debate/useTypewriter";
 import { formatPrice } from "@/lib/budget";
 import type { DebateStageProps } from "@/lib/props";
 import {
@@ -79,7 +85,8 @@ type RecordProps = Pick<
 function RecordEntries({
   gifts,
   transcript,
-}: Pick<RecordProps, "gifts" | "transcript">) {
+  typing,
+}: Pick<RecordProps, "gifts" | "transcript"> & { typing?: TypingLine }) {
   let line = 0;
   return transcript.map((entry, index) => {
     if (entry.kind === "cheers") return null;
@@ -91,7 +98,7 @@ function RecordEntries({
       <ChatBubble
         key={index}
         elf={entry.elf}
-        text={entry.text}
+        text={typing?.index === index ? typing.text : entry.text}
         status="done"
         mood={entry.mood}
         championName={giftName(gifts, entry.championGiftId)}
@@ -103,6 +110,38 @@ function RecordEntries({
 
 function countLines(transcript: readonly TranscriptEntry[]): number {
   return transcript.filter((entry) => entry.kind !== "cheers").length;
+}
+
+/** The turn being typed out: in the record (index) or still streaming. */
+type TypingLine = { index?: number; text: string };
+
+function lastElfIndex(transcript: readonly TranscriptEntry[]): number {
+  return transcript.findLastIndex((entry) => entry.kind === "elf");
+}
+
+function useReadingWait(): boolean {
+  return useSyncExternalStore(subscribeReadingWait, isReadingWait, () => false);
+}
+
+/**
+ * Types the current turn at reading pace. It keeps typing after the turn is
+ * entered in the record, until the debate moves on.
+ */
+function useTypingLine(
+  transcript: readonly TranscriptEntry[],
+  activeElf: ElfId | undefined,
+  streamingText: string,
+  waiting: boolean,
+): TypingLine {
+  const index = activeElf ? undefined : lastElfIndex(transcript);
+  const entry = index === undefined ? undefined : transcript[index];
+  const target = entry?.kind === "elf" ? entry.text : streamingText;
+  // The line number stays the same as the turn moves into the record.
+  const key = activeElf
+    ? countLines(transcript) + 1
+    : countLines(transcript.slice(0, (index ?? 0) + 1));
+  const text = useTypewriter(target, key, activeElf !== undefined || waiting);
+  return { index, text };
 }
 
 /**
@@ -119,11 +158,13 @@ function OfficialRecord({
 }: RecordProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const failed = onRetryTurn !== undefined;
+  const waiting = useReadingWait();
+  const typing = useTypingLine(transcript, activeElf, streamingText, waiting);
 
   useEffect(() => {
     const box = scrollRef.current;
     if (box) box.scrollTop = box.scrollHeight;
-  }, [transcript.length, streamingText, activeElf, failed]);
+  }, [transcript.length, typing.text, activeElf, failed]);
 
   return (
     <div
@@ -138,13 +179,17 @@ function OfficialRecord({
         {courtCopy.recordHead}
       </p>
       <ol aria-live="polite" aria-relevant="additions">
-        <RecordEntries gifts={gifts} transcript={transcript} />
+        <RecordEntries
+          gifts={gifts}
+          transcript={transcript}
+          typing={activeElf ? undefined : typing}
+        />
       </ol>
       {activeElf && (
         <ol aria-busy={!failed} data-active-turn>
           <ChatBubble
             elf={activeElf}
-            text={streamingText}
+            text={failed ? streamingText : typing.text}
             status={failed ? "failed" : "streaming"}
             onRetry={onRetryTurn}
             line={countLines(transcript) + 1}
@@ -152,6 +197,21 @@ function OfficialRecord({
         </ol>
       )}
     </div>
+  );
+}
+
+/** The presenter's fast-forward, shown while the debate waits. */
+function CarryOnButton() {
+  if (!useReadingWait()) return null;
+  return (
+    <button
+      type="button"
+      onClick={carryOn}
+      className="cursor-pointer justify-self-end border border-brass-bright px-6 py-2 text-label text-brass-bright caps hover:bg-surface-bench"
+      data-carry-on
+    >
+      {courtCopy.carryOn}
+    </button>
   );
 }
 
@@ -206,6 +266,7 @@ export function DebateStage({
             streamingText={streamingText}
             onRetryTurn={onRetryTurn}
           />
+          <CarryOnButton />
           {onHeckle && (
             <HeckleBar disabled={controlsDisabled} onHeckle={onHeckle} />
           )}
