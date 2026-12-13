@@ -128,6 +128,8 @@ export type RulingsProps = {
 export type GiftTagProps = {
   recipientName: string;
   poem: TagPoem;
+  /** The picked gift, for Jinx's sketch. Optional. */
+  gift?: Gift;
 };
 
 export type GiftCardProps = {
