@@ -107,6 +107,8 @@ export const copy = {
       from: "From",
       fromName: "Santa's Workshop",
       download: "Download the gift tag",
+      sketchAlt: "Jinx's doodle of the gift",
+      sketchLoading: "Jinx is doodling...",
     },
     card: {
       heading: "Good to know",
@@ -153,6 +155,13 @@ export const copy = {
     recordLabel: "Official record",
     recordHead: "Official record of the hearing",
     fromGallery: "[From the gallery]",
+    fromBench: "[From the bench]",
+    auditLines: [
+      "Counsel will note the price tag. This court does not run on a bottomless sleigh.",
+      "Order! That gift is eating nearly the whole budget. Santa is watching the ledger.",
+      "The bench observes that the Naughty-or-Nice ledger frowns on extravagance.",
+      "Counsel, my reindeer carry presents, not second mortgages. Mind the budget.",
+    ],
     addressCourt: "Address the court",
     enterRecord: "Enter into the record",
     applaudGroup: "Applaud counsel",
@@ -176,6 +185,9 @@ export const copy = {
     heading: "The Nice List",
     empty: "Nobody on the Nice List yet. Save a verdict to start it.",
     remove: "Remove",
+  },
+  rivalry: {
+    label: "Wins this season:",
   },
   sound: {
     mute: "Mute the elves",

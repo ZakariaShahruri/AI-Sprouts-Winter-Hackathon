@@ -161,7 +161,11 @@ export function SantaReveal({
           "grid gap-8 md:grid-cols-[minmax(0,22rem)_1fr]",
         )}
       >
-        <GiftTag recipientName={recipient.name} poem={verdict.tagPoem} />
+        <GiftTag
+          recipientName={recipient.name}
+          poem={verdict.tagPoem}
+          gift={pick}
+        />
         <GiftCard gift={pick} card={verdict.card} />
       </div>
     </div>

@@ -212,10 +212,18 @@ export const CheersEntrySchema = z.object({
 });
 export type CheersEntry = z.infer<typeof CheersEntrySchema>;
 
+/** Santa interrupting the debate from the bench (budget audit). */
+export const SantaEntrySchema = z.object({
+  kind: z.literal("santa"),
+  text: z.string().trim().min(1).max(200),
+});
+export type SantaEntry = z.infer<typeof SantaEntrySchema>;
+
 export const TranscriptEntrySchema = z.discriminatedUnion("kind", [
   ElfEntrySchema,
   HeckleEntrySchema,
   CheersEntrySchema,
+  SantaEntrySchema,
 ]);
 export type TranscriptEntry = z.infer<typeof TranscriptEntrySchema>;
 
@@ -332,12 +340,21 @@ export const DebateRoundSchema = z.union([
 ]);
 export type DebateRound = z.infer<typeof DebateRoundSchema>;
 
+/** Season win counts per elf, passed to elf prompts as optional context. */
+export const RivalryCountsSchema = z.object({
+  bolt: z.number().int().min(0).max(9999),
+  holly: z.number().int().min(0).max(9999),
+  jinx: z.number().int().min(0).max(9999),
+});
+export type RivalryCounts = z.infer<typeof RivalryCountsSchema>;
+
 export const ElfTurnRequestSchema = z.object({
   elf: ElfIdSchema,
   round: DebateRoundSchema,
   recipient: RecipientSchema,
   gifts: GiftListSchema,
   transcript: TranscriptSchema,
+  rivalry: RivalryCountsSchema.optional(),
 });
 export type ElfTurnRequest = z.infer<typeof ElfTurnRequestSchema>;
 

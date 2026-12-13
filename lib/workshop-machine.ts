@@ -134,6 +134,7 @@ export type WorkshopAction =
   | { type: "turn-failed"; message: string }
   | { type: "turn-skipped" }
   | { type: "heckled"; text: string }
+  | { type: "santa-interrupted"; text: string }
   | { type: "cheered"; elf: ElfId }
   | { type: "judging-started" }
   | { type: "verdict-loaded"; verdict: Verdict }
@@ -219,6 +220,15 @@ export function workshopReducer(
         return state;
       }
       return { ...state, turnIndex: state.turnIndex + 1, turn: undefined };
+
+    case "santa-interrupted": {
+      if (state.phase !== "debating") return state;
+      if (state.transcript.length >= TRANSCRIPT_MAX - 8) return state;
+      return {
+        ...state,
+        transcript: [...state.transcript, { kind: "santa", text: action.text }],
+      };
+    }
 
     case "heckled": {
       const text = action.text.trim().slice(0, HECKLE_MAX).trim();

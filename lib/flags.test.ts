@@ -11,6 +11,7 @@ describe("flags", () => {
         "familyMode",
         "interview",
         "liveGallery",
+        "rivalry",
         "shareLink",
         "sketch",
         "sound",
@@ -18,10 +19,12 @@ describe("flags", () => {
     );
   });
 
-  it("turns unfinished flags off", () => {
-    const finished = ["shareLink"];
+  it("turns everything off except finished features", () => {
+    const finished = new Set(["budgetAudit", "rivalry", "shareLink", "sketch"]);
     for (const [name, value] of Object.entries(flags)) {
-      if (!finished.includes(name)) expect(value).toBe(false);
+      expect(value).toBe(finished.has(name));
+    }
+  });
     }
   });
 
