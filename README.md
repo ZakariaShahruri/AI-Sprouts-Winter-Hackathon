@@ -64,6 +64,13 @@ The elf and Santa illustrations are our own. Third-party libraries and their lic
 | Playwright | Apache-2.0 |
 | axe-core | MPL-2.0 |
 
+Fonts:
+
+| Font | Licence |
+|---|---|
+| IM Fell English (via Google Fonts) | SIL Open Font License |
+| Spectral (via Google Fonts) | SIL Open Font License |
+
 (This list gets updated as we add things.)
 
 All recipients in the app are fictional.

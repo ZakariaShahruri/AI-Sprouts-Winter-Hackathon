@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { CHARACTERS, ELF_ORDER, getCharacter } from "@/lib/characters";
 import { CHARACTER_IDS, ELF_IDS, isMoodFor, MOOD_SCHEMAS } from "@/lib/schemas";
+import { CHARACTER_COLORS } from "@/lib/tokens";
 
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 
@@ -46,14 +47,11 @@ describe("CHARACTERS", () => {
     }
   });
 
-  it("uses the primary colours from the character sheet", () => {
-    expect(CHARACTERS.bolt.colors.primary).toBe("#1F6F4A");
-    expect(CHARACTERS.holly.colors.primary).toBe("#B23A48");
-    expect(CHARACTERS.jinx.colors.primary).toBe("#7B2FF7");
-    expect(CHARACTERS.santa.colors).toEqual({
-      primary: "#C8102E",
-      accent: "#D4AF37",
-    });
+  it("uses the figure and accent colours from the design tokens", () => {
+    for (const id of CHARACTER_IDS) {
+      const { figure, accent } = CHARACTER_COLORS[id];
+      expect(CHARACTERS[id].colors).toEqual({ primary: figure, accent });
+    }
   });
 });
 

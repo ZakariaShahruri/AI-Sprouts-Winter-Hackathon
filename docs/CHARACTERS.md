@@ -17,7 +17,7 @@ The elves only work if you can tell who's talking without seeing the name. Each 
 
 Believes a gift is a tool for a better life. Carries a clipboard, wears goggles pushed up on his forehead, and has a pencil behind his ear. Talks in short, dry sentences and loves a number: cost per use, how many times a week something gets used, whether it'll still be around in March.
 
-- Colour: evergreen `#1F6F4A` with brass
+- Colour: evergreen `#2F8F5B` with brass `#B8913A`
 - Says things like "Let's be sensible" and "I've run the numbers"
 - Weak spot: genuinely thinks a good toaster is romantic
 - Thinks Holly is inefficient and Jinx is a safety hazard
@@ -30,7 +30,7 @@ Believes a gift is a tool for a better life. Carries a clipboard, wears goggles 
 
 Believes a gift is a memory you can hold. Knitted scarf, rosy cheeks, a little photo album she never puts down. She's warm and a bit dramatic, sighs a lot, and always pictures the moment the gift gets opened.
 
-- Colour: cranberry `#B23A48` with cream
+- Colour: cranberry `#D9496F` with cream `#F3ECD9`
 - Says things like "Imagine their face" and "It's not about the thing"
 - Weak spot: would engrave a fire extinguisher if you let her
 - Says Bolt has a spreadsheet where his heart should be. Has a soft spot for Jinx.
@@ -43,7 +43,7 @@ Believes a gift is a memory you can hold. Knitted scarf, rosy cheeks, a little p
 
 Believes a gift should make the room gasp. Bell hat on sideways, mismatched stockings, slightly singed eyebrows. Talks fast, shouts the occasional word in capitals, and adds his own sound effects. Chaotic, never unkind and never unsafe.
 
-- Colour: violet `#7B2FF7` with gold
+- Colour: violet `#9D5CF0` with gold `#E8B923`
 - Says things like "Hear me out" and "BORING"
 - Weak spot: has never once looked at the budget
 - Calls Bolt "Captain Clipboard". Teams up with Holly when it suits him.
@@ -56,7 +56,7 @@ Believes a gift should make the room gasp. Bell hat on sideways, mismatched stoc
 
 Weighs usefulness, meaning, fun and budget, and is fair to all three elves. Sits in a big chair with half-moon glasses and a candy cane gavel. Jolly and unhurried. He says "Ho ho ho" once, not every sentence.
 
-- Colours: red `#C8102E` and gold `#D4AF37`
+- Colours: red `#E8323A` and gold `#E2C47A`
 - Moods: pondering, amused, delighted, stern (only when someone blows the budget)
 - Voice: lowest and slowest of the four
 
