@@ -1,6 +1,11 @@
 import "server-only";
 
-import OpenAI from "openai";
+import OpenAI, {
+  APIConnectionError,
+  APIConnectionTimeoutError,
+  APIError,
+  APIUserAbortError,
+} from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import type { ZodType } from "zod";
 
@@ -56,9 +61,9 @@ function shouldUseMock(): boolean {
   return isMockMode();
 }
 
-/** Per-request options. Timeouts and retries get tuned here in Stage 3. */
+/** Per-request options. Retries are ours, so the SDK never retries itself. */
 function requestOptions(params: AiParams): OpenAI.RequestOptions {
-  return { signal: params.signal };
+  return { signal: params.signal, maxRetries: 0 };
 }
 
 function baseRequest(params: AiParams) {
@@ -113,9 +118,9 @@ function checkStatus(response: ResponseLike): void {
 async function completeJsonText<T>(
   schema: ZodType<T>,
   params: AiParams,
+  useMock: boolean,
 ): Promise<string> {
-  if (shouldUseMock())
-    return mockCompleteJsonText(params.mockKey, params.signal);
+  if (useMock) return mockCompleteJsonText(params.mockKey, params.signal);
 
   const response = await getOpenAI().responses.create(
     {
@@ -129,13 +134,182 @@ async function completeJsonText<T>(
   return outputText(response as ResponseLike);
 }
 
-/** Asks for JSON matching the schema. Throws AiOutputError if it doesn't. */
+// ---------------------------------------------------------------------------
+// Timeout, retry and logging
+// ---------------------------------------------------------------------------
+
+/** Each attempt gets this long (for streams: this long between chunks). */
+const CALL_TIMEOUT_MS = 20_000;
+const BACKOFF_BASE_MS = 300;
+const BACKOFF_JITTER_MS = 400;
+const MAX_RETRIES = 1;
+
+type Outcome =
+  | "ok"
+  | "cancelled"
+  | "timeout"
+  | "rate-limit"
+  | "server-error"
+  | "connection"
+  | "aborted"
+  | "auth"
+  | "bad-request"
+  | "http-error"
+  | "error"
+  | AiOutputFailure;
+
+const TRANSPORT_RETRYABLE: ReadonlySet<Outcome> = new Set<Outcome>([
+  "timeout",
+  "rate-limit",
+  "server-error",
+  "connection",
+]);
+
+const JSON_RETRYABLE: ReadonlySet<Outcome> = new Set<Outcome>([
+  ...TRANSPORT_RETRYABLE,
+  "invalid-json",
+  "schema-mismatch",
+  "truncated",
+]);
+
+function classifyError(error: unknown): Outcome {
+  if (error instanceof AiOutputError) return error.reason;
+  // Subclasses first: these all extend APIError.
+  if (error instanceof APIConnectionTimeoutError) return "timeout";
+  if (error instanceof APIConnectionError) return "connection";
+  if (error instanceof APIUserAbortError) return "aborted";
+  if (error instanceof APIError) {
+    const status = error.status ?? 0;
+    if (status === 429) return "rate-limit";
+    if (status >= 500) return "server-error";
+    if (status === 401 || status === 403) return "auth";
+    if (status === 400) return "bad-request";
+    return "http-error";
+  }
+  return "error";
+}
+
+/**
+ * An abort signal that fires after CALL_TIMEOUT_MS or when the caller's own
+ * signal fires. reset() restarts the clock (streams call it on every chunk).
+ */
+class AttemptTimer {
+  private readonly controller = new AbortController();
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  readonly signal: AbortSignal;
+
+  constructor(private readonly callerSignal: AbortSignal | undefined) {
+    this.signal = callerSignal
+      ? AbortSignal.any([callerSignal, this.controller.signal])
+      : this.controller.signal;
+    this.reset();
+  }
+
+  reset(): void {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.controller.abort(), CALL_TIMEOUT_MS);
+  }
+
+  clear(): void {
+    clearTimeout(this.timer);
+  }
+
+  /** Our own timeout surfaces as an abort; report it as a timeout instead. */
+  translate(error: unknown): unknown {
+    const timedOut =
+      this.controller.signal.aborted && !this.callerSignal?.aborted;
+    if (!timedOut) return error;
+    return new APIConnectionTimeoutError({
+      message: `AI call timed out after ${CALL_TIMEOUT_MS}ms`,
+    });
+  }
+}
+
+function backoff(useMock: boolean, signal: AbortSignal | undefined) {
+  if (useMock) return Promise.resolve();
+  const ms = BACKOFF_BASE_MS + Math.random() * BACKOFF_JITTER_MS;
+  return new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal?.addEventListener("abort", done, { once: true });
+  });
+}
+
+function canRetry(
+  outcome: Outcome,
+  retryable: ReadonlySet<Outcome>,
+  retries: number,
+  signal: AbortSignal | undefined,
+): boolean {
+  return retries < MAX_RETRIES && retryable.has(outcome) && !signal?.aborted;
+}
+
+/** One line per call. Never includes prompts, replies or recipient data. */
+function logCall(
+  params: AiParams,
+  kind: "json" | "stream",
+  useMock: boolean,
+  startedAt: number,
+  outcome: Outcome,
+  retries: number,
+): void {
+  const line = {
+    event: "ai_call",
+    kind,
+    role: params.role,
+    model: resolveModel(params.role),
+    mock: useMock,
+    ms: Math.round(performance.now() - startedAt),
+    outcome,
+    retries,
+  };
+  if (outcome === "ok") console.info(JSON.stringify(line));
+  else console.warn(JSON.stringify(line));
+}
+
+// ---------------------------------------------------------------------------
+// Public API
+// ---------------------------------------------------------------------------
+
+/**
+ * Asks for JSON matching the schema. Throws AiOutputError if it doesn't.
+ * Retries once on a timeout, rate limit, server or connection error, or on
+ * unusable JSON (invalid, wrong shape or cut off).
+ */
 export async function callJson<T>(
   schema: ZodType<T>,
   params: AiParams,
 ): Promise<T> {
-  const text = await completeJsonText(schema, params);
-  return parseJsonOutput(schema, text);
+  const useMock = shouldUseMock();
+  const startedAt = performance.now();
+  let retries = 0;
+
+  for (;;) {
+    const timer = new AttemptTimer(params.signal);
+    try {
+      const attemptParams = { ...params, signal: timer.signal };
+      const text = await completeJsonText(schema, attemptParams, useMock);
+      const result = parseJsonOutput(schema, text);
+      logCall(params, "json", useMock, startedAt, "ok", retries);
+      return result;
+    } catch (raw) {
+      const error = timer.translate(raw);
+      const outcome = classifyError(error);
+      if (canRetry(outcome, JSON_RETRYABLE, retries, params.signal)) {
+        retries += 1;
+        await backoff(useMock, params.signal);
+        continue;
+      }
+      logCall(params, "json", useMock, startedAt, outcome, retries);
+      throw error;
+    } finally {
+      timer.clear();
+    }
+  }
 }
 
 async function* streamFromOpenAI(params: AiParams): AsyncGenerator<string> {
@@ -149,8 +323,60 @@ async function* streamFromOpenAI(params: AiParams): AsyncGenerator<string> {
   }
 }
 
+function openStream(params: AiParams, useMock: boolean): AsyncIterable<string> {
+  return useMock
+    ? mockStreamText(params.mockKey, params.signal)
+    : streamFromOpenAI(params);
+}
+
+/**
+ * Retries once if the stream fails before its first chunk. Once text has
+ * arrived it is never retried, so the reader never sees a line twice.
+ */
+async function* streamWithRetry(
+  params: AiParams,
+  useMock: boolean,
+): AsyncGenerator<string> {
+  const startedAt = performance.now();
+  let retries = 0;
+  let started = false;
+  let outcome: Outcome = "cancelled";
+
+  try {
+    for (;;) {
+      const timer = new AttemptTimer(params.signal);
+      try {
+        const source = openStream({ ...params, signal: timer.signal }, useMock);
+        for await (const chunk of source) {
+          timer.reset();
+          started = true;
+          yield chunk;
+        }
+        outcome = "ok";
+        return;
+      } catch (raw) {
+        const error = timer.translate(raw);
+        const failure = classifyError(error);
+        if (
+          !started &&
+          canRetry(failure, TRANSPORT_RETRYABLE, retries, params.signal)
+        ) {
+          retries += 1;
+          await backoff(useMock, params.signal);
+          continue;
+        }
+        outcome = failure;
+        throw error;
+      } finally {
+        timer.clear();
+      }
+    }
+  } finally {
+    logCall(params, "stream", useMock, startedAt, outcome, retries);
+  }
+}
+
 /** Streams the model's reply as text deltas. */
 export function streamText(params: AiParams): AsyncIterable<string> {
-  if (shouldUseMock()) return mockStreamText(params.mockKey, params.signal);
-  return streamFromOpenAI(params);
+  return streamWithRetry(params, shouldUseMock());
 }

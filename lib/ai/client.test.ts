@@ -1,4 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  APIConnectionError,
+  APIConnectionTimeoutError,
+  APIError,
+  APIUserAbortError,
+} from "openai";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 const sdk = vi.hoisted(() => ({
@@ -50,7 +56,32 @@ function textResponse(text: string) {
 
 beforeEach(() => {
   sdk.create.mockReset();
+  vi.spyOn(console, "info").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  // Shortest backoff, so retry tests stay quick.
+  vi.spyOn(Math, "random").mockReturnValue(0);
 });
+
+function httpError(status: number) {
+  return APIError.generate(status, {}, `status ${status}`, new Headers());
+}
+
+/** An SDK call that only ends when its signal aborts, like a hung request. */
+function hangUntilAborted(_body: unknown, options: { signal: AbortSignal }) {
+  return new Promise((_resolve, reject) => {
+    options.signal.addEventListener("abort", () =>
+      reject(new APIUserAbortError()),
+    );
+  });
+}
+
+function loggedLines(): Record<string, unknown>[] {
+  const calls = [
+    ...vi.mocked(console.info).mock.calls,
+    ...vi.mocked(console.warn).mock.calls,
+  ];
+  return calls.map(([line]) => JSON.parse(String(line)));
+}
 
 describe("production guard", () => {
   it("throws at startup when AI_MOCK=1 in Vercel production", async () => {
@@ -140,7 +171,10 @@ describe("live mode (SDK mocked)", () => {
       text: { format: { type: "json_schema", name: "health_output" } },
     });
     expect(body).not.toHaveProperty("temperature");
-    expect(options).toEqual({ signal: controller.signal });
+    expect(options.maxRetries).toBe(0);
+    expect(options.signal.aborted).toBe(false);
+    controller.abort();
+    expect(options.signal.aborted).toBe(true);
   });
 
   it.each([
@@ -183,6 +217,7 @@ describe("live mode (SDK mocked)", () => {
     sdk.create.mockRejectedValue(new Error("boom"));
     const { callJson } = await loadClient();
     await expect(callJson(LineSchema, baseParams)).rejects.toThrow("boom");
+    expect(sdk.create).toHaveBeenCalledTimes(1);
   });
 
   it("streamText yields only text deltas, using the role's model", async () => {
@@ -203,5 +238,231 @@ describe("live mode (SDK mocked)", () => {
       model: "model-elf",
       stream: true,
     });
+  });
+});
+
+describe("hardening (SDK mocked)", () => {
+  beforeEach(() => {
+    vi.stubEnv("AI_MOCK", "");
+    vi.stubEnv("OPENAI_MODEL", "model-x");
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("times out a hung call after 20s, retries once, then gives up", async () => {
+    vi.useFakeTimers();
+    sdk.create.mockImplementation(hangUntilAborted);
+    const { callJson } = await loadClient();
+
+    const result = callJson(LineSchema, baseParams);
+    const settled = expect(result).rejects.toBeInstanceOf(
+      APIConnectionTimeoutError,
+    );
+    await vi.advanceTimersByTimeAsync(19_999);
+    expect(sdk.create).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1 + 1_000 + 20_000);
+    await settled;
+    expect(sdk.create).toHaveBeenCalledTimes(2);
+  });
+
+  it("a caller abort is not reported as a timeout or retried", async () => {
+    sdk.create.mockImplementation(hangUntilAborted);
+    const { callJson } = await loadClient();
+    const controller = new AbortController();
+
+    const result = callJson(LineSchema, {
+      ...baseParams,
+      signal: controller.signal,
+    });
+    controller.abort();
+    await expect(result).rejects.toBeInstanceOf(APIUserAbortError);
+    expect(sdk.create).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a 429", () => httpError(429)],
+    ["a 500", () => httpError(500)],
+    ["a 503", () => httpError(503)],
+    ["a timeout", () => new APIConnectionTimeoutError()],
+    ["a connection error", () => new APIConnectionError({ message: "x" })],
+  ])("retries once after %s", async (_label, makeError) => {
+    sdk.create
+      .mockRejectedValueOnce(makeError())
+      .mockResolvedValueOnce(textResponse('{"line":"second time"}'));
+    const { callJson } = await loadClient();
+
+    await expect(callJson(LineSchema, baseParams)).resolves.toEqual({
+      line: "second time",
+    });
+    expect(sdk.create).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries only once on repeated server errors", async () => {
+    sdk.create.mockRejectedValue(httpError(500));
+    const { callJson } = await loadClient();
+    await expect(callJson(LineSchema, baseParams)).rejects.toMatchObject({
+      status: 500,
+    });
+    expect(sdk.create).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([400, 401])("never retries a %i", async (status) => {
+    sdk.create.mockRejectedValue(httpError(status));
+    const { callJson } = await loadClient();
+    await expect(callJson(LineSchema, baseParams)).rejects.toMatchObject({
+      status,
+    });
+    expect(sdk.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("never retries a refusal", async () => {
+    sdk.create.mockResolvedValue({
+      status: "completed",
+      output: [
+        { type: "message", content: [{ type: "refusal", refusal: "No." }] },
+      ],
+    });
+    const { callJson } = await loadClient();
+    await expect(callJson(LineSchema, baseParams)).rejects.toMatchObject({
+      reason: "refusal",
+    });
+    expect(sdk.create).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["invalid-json", textResponse("{nope")],
+    ["schema-mismatch", textResponse('{"line":42}')],
+    [
+      "truncated",
+      {
+        status: "incomplete",
+        incomplete_details: { reason: "max_output_tokens" },
+        output: [],
+      },
+    ],
+  ])("callJson retries once on %s", async (_reason, firstReply) => {
+    sdk.create
+      .mockResolvedValueOnce(firstReply)
+      .mockResolvedValueOnce(textResponse('{"line":"fixed"}'));
+    const { callJson } = await loadClient();
+    await expect(callJson(LineSchema, baseParams)).resolves.toEqual({
+      line: "fixed",
+    });
+    expect(sdk.create).toHaveBeenCalledTimes(2);
+  });
+
+  it("callJson gives up after a second bad JSON reply", async () => {
+    sdk.create.mockResolvedValue(textResponse("{nope"));
+    const { callJson } = await loadClient();
+    await expect(callJson(LineSchema, baseParams)).rejects.toMatchObject({
+      reason: "invalid-json",
+    });
+    expect(sdk.create).toHaveBeenCalledTimes(2);
+  });
+
+  it("logs one line per call with no prompt or recipient data", async () => {
+    sdk.create
+      .mockRejectedValueOnce(httpError(503))
+      .mockResolvedValueOnce(textResponse('{"line":"Ho!"}'));
+    const { callJson } = await loadClient();
+
+    await callJson(LineSchema, {
+      ...baseParams,
+      role: "ideas",
+      system: "SECRET-SYSTEM",
+      messages: [{ role: "user", content: "Grandpa Walt loves birdwatching" }],
+    });
+
+    const lines = loggedLines();
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toEqual({
+      event: "ai_call",
+      kind: "json",
+      role: "ideas",
+      model: "model-x",
+      mock: false,
+      ms: expect.any(Number),
+      outcome: "ok",
+      retries: 1,
+    });
+    const raw = JSON.stringify(lines);
+    expect(raw).not.toMatch(/Walt|birdwatching|SECRET-SYSTEM|Ho!/);
+  });
+
+  it("logs the failure reason when a call fails", async () => {
+    sdk.create.mockRejectedValue(httpError(401));
+    const { callJson } = await loadClient();
+    await expect(callJson(LineSchema, baseParams)).rejects.toBeDefined();
+    expect(loggedLines()).toEqual([
+      expect.objectContaining({ outcome: "auth", retries: 0 }),
+    ]);
+  });
+});
+
+describe("stream hardening (SDK mocked)", () => {
+  beforeEach(() => {
+    vi.stubEnv("AI_MOCK", "");
+  });
+
+  async function* deltas(...parts: string[]) {
+    for (const delta of parts) {
+      yield { type: "response.output_text.delta", delta };
+    }
+  }
+
+  it("retries once when the stream fails before the first chunk", async () => {
+    sdk.create
+      .mockRejectedValueOnce(httpError(429))
+      .mockResolvedValueOnce(deltas("Hi ", "there."));
+    const { streamText } = await loadClient();
+    await expect(collect(streamText(baseParams))).resolves.toBe("Hi there.");
+    expect(sdk.create).toHaveBeenCalledTimes(2);
+    expect(loggedLines()).toEqual([
+      expect.objectContaining({ kind: "stream", outcome: "ok", retries: 1 }),
+    ]);
+  });
+
+  it("never retries once a chunk has arrived", async () => {
+    async function* cutOff() {
+      yield { type: "response.output_text.delta", delta: "Half a " };
+      throw new APIConnectionError({ message: "dropped" });
+    }
+    sdk.create.mockResolvedValue(cutOff());
+    const { streamText } = await loadClient();
+
+    const seen: string[] = [];
+    await expect(async () => {
+      for await (const chunk of streamText(baseParams)) seen.push(chunk);
+    }).rejects.toBeInstanceOf(APIConnectionError);
+    expect(seen).toEqual(["Half a "]);
+    expect(sdk.create).toHaveBeenCalledTimes(1);
+    expect(loggedLines()).toEqual([
+      expect.objectContaining({ outcome: "connection", retries: 0 }),
+    ]);
+  });
+
+  it("never retries a 401", async () => {
+    sdk.create.mockRejectedValue(httpError(401));
+    const { streamText } = await loadClient();
+    await expect(collect(streamText(baseParams))).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(sdk.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("mock mode timeouts are retried once and still fail", async () => {
+    vi.stubEnv("AI_MOCK", "1");
+    const { streamText } = await loadClient();
+    const { setMockOptions, resetMock } = await loadMock();
+    setMockOptions({ failure: "timeout" });
+    await expect(
+      collect(streamText({ ...baseParams, mockKey: "elf:x" })),
+    ).rejects.toBeInstanceOf(APIConnectionTimeoutError);
+    expect(loggedLines()).toEqual([
+      expect.objectContaining({ mock: true, outcome: "timeout", retries: 1 }),
+    ]);
+    resetMock();
   });
 });
