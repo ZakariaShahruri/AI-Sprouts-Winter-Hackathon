@@ -4,10 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SantaReveal } from "@/components/verdict/SantaReveal";
 import { waltFixture } from "@/lib/fixtures/walt";
 import type { Verdict } from "@/lib/schemas";
-import { REVEAL_DURATION_MS } from "@/components/verdict/revealSteps";
+import { revealDurationMs, revealPlan } from "@/components/verdict/revealSteps";
+import { READING_PACE } from "@/lib/pacing";
+import { setReadAloudOn } from "@/lib/voices";
 
 const { verdict, ideas, recipient } = waltFixture;
 const pick = ideas.find((gift) => gift.id === verdict.pickGiftId)!;
+const PLAN = revealPlan(verdict, pick.name);
+const REVEAL_DURATION_MS = revealDurationMs(PLAN);
 
 function stubReducedMotion(reduce: boolean) {
   vi.stubGlobal(
@@ -175,34 +179,37 @@ describe("SantaReveal sequence", () => {
     expect(rulingsOnShow()).toBe(0);
     expect(tag()).not.toBeVisible();
 
-    advance(700);
+    const gaps = PLAN.map((beat) => beat.afterMs);
+    advance(gaps[0]!);
     expect(screen.getByRole("img", { name: "Santa, delighted" })).toBeVisible();
     expect(ordered()).not.toBeVisible();
 
-    advance(700);
+    advance(gaps[1]!);
     expect(ordered()).toBeVisible();
     expect(pickName()).not.toBeVisible();
 
-    advance(800);
+    advance(gaps[2]!);
     expect(pickName()).toBeVisible();
     expect(rulingsOnShow()).toBe(0);
 
-    advance(800);
+    advance(gaps[3]! - 1);
+    expect(rulingsOnShow()).toBe(0);
+    advance(1);
     expect(rulingsOnShow()).toBe(1);
-    advance(600);
+    advance(gaps[4]!);
     expect(rulingsOnShow()).toBe(2);
-    advance(600);
+    advance(gaps[5]!);
     expect(rulingsOnShow()).toBe(3);
     expect(tag()).not.toBeVisible();
 
-    advance(700);
+    advance(gaps[6]!);
     expect(tag()).toBeVisible();
     expect(onDone).not.toHaveBeenCalled();
     expect(
       screen.getByRole("button", { name: "Skip to the verdict" }),
     ).toBeVisible();
 
-    advance(1100);
+    advance(gaps[7]!);
     expect(onDone).toHaveBeenCalledOnce();
     expect(
       screen.queryByRole("button", { name: "Skip to the verdict" }),
@@ -246,5 +253,42 @@ describe("SantaReveal sequence", () => {
     advance(0);
     expect(pickName()).toBeVisible();
     expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it("holds on the reason until the voice is done", async () => {
+    setReadAloudOn(true);
+    const synth = { speaking: true, pending: false };
+    vi.stubGlobal("SpeechSynthesisUtterance", class {});
+    vi.stubGlobal("speechSynthesis", synth);
+    try {
+      const { rulingsOnShow, pickName } = start();
+      const gaps = PLAN.map((beat) => beat.afterMs);
+      advance(gaps[0]! + gaps[1]! + gaps[2]! + gaps[3]!);
+      expect(pickName()).toBeVisible();
+      advance(2000);
+      expect(rulingsOnShow()).toBe(0);
+
+      synth.speaking = false;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(300);
+      });
+      expect(rulingsOnShow()).toBe(1);
+    } finally {
+      window.localStorage.clear();
+    }
+  });
+});
+
+describe("revealPlan", () => {
+  it("holds longer for longer text", () => {
+    const short = revealPlan(
+      { ...verdict, rulings: { bolt: "No.", holly: "No.", jinx: "No." } },
+      pick.name,
+      READING_PACE,
+    );
+    const full = revealPlan(verdict, pick.name, READING_PACE);
+    expect(revealDurationMs(full)).toBeGreaterThan(revealDurationMs(short));
+    expect(revealDurationMs(full)).toBeLessThan(30_000);
+    expect(PLAN.filter((beat) => beat.waitForVoice)).toHaveLength(1);
   });
 });
