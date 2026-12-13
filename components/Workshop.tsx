@@ -12,6 +12,7 @@ import {
 import { DebateStage } from "@/components/debate/DebateStage";
 import { IdeaCards } from "@/components/ideas/IdeaCards";
 import { IdeaCardsSkeleton } from "@/components/ideas/IdeaCardsSkeleton";
+import { useReplayGallery } from "@/hooks/useReplayGallery";
 import { SantaReveal } from "@/components/verdict/SantaReveal";
 import { PresetChips } from "@/components/workshop/PresetChips";
 import { RecipientForm } from "@/components/workshop/RecipientForm";
@@ -142,6 +143,7 @@ export function Workshop() {
   );
   const workshop = useWorkshop(source);
   const { phase, error, state } = workshop;
+  useReplayGallery(replay, state, workshop.cheer);
 
   // The form remounts with a preset's details when one is picked.
   const [formSeed, setFormSeed] = useState<{ key: string; value?: Recipient }>({
