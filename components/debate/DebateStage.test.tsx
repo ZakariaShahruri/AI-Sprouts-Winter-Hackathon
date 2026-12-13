@@ -1,0 +1,175 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import { DebateStage } from "@/components/debate/DebateStage";
+import { waltFixture } from "@/lib/fixtures/walt";
+import type { DebateStageProps } from "@/lib/props";
+
+const { ideas, transcript, recipient } = waltFixture;
+
+const MOODS: DebateStageProps["moods"] = {
+  bolt: "unimpressed",
+  holly: "triumphant",
+  jinx: "explosive",
+};
+
+function renderStage(props: Partial<DebateStageProps> = {}) {
+  return render(
+    <DebateStage
+      gifts={ideas}
+      transcript={transcript}
+      moods={MOODS}
+      recipient={recipient}
+      {...props}
+    />,
+  );
+}
+
+function record(): HTMLElement {
+  return screen.getByRole("region", { name: "Official record" });
+}
+
+describe("DebateStage", () => {
+  it("names the judge and the case in the court bar", () => {
+    renderStage();
+    expect(screen.getByText("The Hon. S. Claus, presiding")).toBeVisible();
+    expect(screen.getByText(/In re Grandpa Walt, budget/)).toHaveTextContent(
+      "$40",
+    );
+  });
+
+  it("enters each turn in order with the speaker and mood", () => {
+    const { container } = renderStage();
+    const speakers = [
+      ...container.querySelectorAll('[data-entry="elf"] [data-speaker]'),
+    ].map((node) => node.textContent);
+    expect(speakers).toEqual([
+      "Bolt (calculating)",
+      "Holly (swooning)",
+      "Jinx (gleeful)",
+      "Bolt (unimpressed)",
+      "Jinx (explosive)",
+      "Holly (triumphant)",
+    ]);
+  });
+
+  it("enters a heckle as a line from the gallery", () => {
+    const { container } = renderStage();
+    const heckle = container.querySelector('[data-entry="heckle"]');
+    expect(heckle).toHaveTextContent("[From the gallery]");
+    expect(heckle).toHaveTextContent("Walt NEEDS more puns!");
+  });
+
+  it("names the gift each elf is backing", () => {
+    renderStage({ transcript: transcript.slice(0, 1) });
+    expect(
+      screen.getByText("Backing: Lap Desk for Crosswords"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the cheer counts from the record on each bench", () => {
+    const { container } = renderStage();
+    const count = (elf: string) =>
+      container.querySelector(`[data-cheers="${elf}"]`)?.textContent;
+    expect([count("bolt"), count("holly"), count("jinx")]).toEqual([
+      "1",
+      "3",
+      "5",
+    ]);
+  });
+
+  it("prefers a live tally over the record", () => {
+    const { container } = renderStage({
+      tally: { bolt: 7, holly: 0, jinx: 2 },
+    } as Partial<DebateStageProps>);
+    expect(container.querySelector('[data-cheers="bolt"]')).toHaveTextContent(
+      "7",
+    );
+  });
+
+  it("shows the streaming text and typing indicator for the active elf", () => {
+    const { container } = renderStage({
+      transcript: transcript.slice(0, 1),
+      activeElf: "holly",
+      streamingText: "It's not about the thing",
+    });
+    const active = container.querySelector("[data-active-turn]");
+    expect(active).toHaveTextContent("It's not about the thing");
+    expect(within(active as HTMLElement).getByRole("status")).toHaveTextContent(
+      "Holly is dabbing her eyes",
+    );
+    expect(container.querySelector('[data-elf="holly"]')).toHaveAttribute(
+      "data-speaking",
+      "true",
+    );
+  });
+
+  it("keeps streaming text out of the live region", () => {
+    const { container } = renderStage({
+      transcript: transcript.slice(0, 1),
+      activeElf: "holly",
+      streamingText: "Chunk by chunk",
+    });
+    const live = container.querySelector('[aria-live="polite"]');
+    expect(live).not.toBeNull();
+    expect(live).not.toHaveTextContent("Chunk by chunk");
+    expect(record()).toHaveTextContent("Chunk by chunk");
+  });
+
+  it("shows retry on a failed turn and fires onRetryTurn", async () => {
+    const onRetryTurn = vi.fn();
+    renderStage({
+      transcript: transcript.slice(0, 4),
+      activeElf: "bolt",
+      streamingText: "Noted, gallery.",
+      onRetryTurn,
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Bolt dropped his clipboard",
+    );
+    expect(screen.queryByRole("status")).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Try that turn again" }),
+    );
+    expect(onRetryTurn).toHaveBeenCalledOnce();
+  });
+
+  it("has no retry while a turn is streaming", () => {
+    renderStage({ activeElf: "jinx", streamingText: "BORING" });
+    expect(
+      screen.queryByRole("button", { name: "Try that turn again" }),
+    ).toBeNull();
+  });
+
+  it("keeps the latest entry in view", () => {
+    renderStage();
+    const box = record();
+    expect(box.scrollTop).toBe(box.scrollHeight);
+  });
+
+  it("shows the controls only when given handlers", async () => {
+    const onCheer = vi.fn();
+    const onHeckle = vi.fn();
+    const { rerender } = renderStage();
+    expect(screen.queryByRole("group", { name: "Applaud counsel" })).toBeNull();
+    expect(screen.queryByLabelText("Address the court")).toBeNull();
+
+    rerender(
+      <DebateStage
+        gifts={ideas}
+        transcript={transcript}
+        moods={MOODS}
+        onCheer={onCheer}
+        onHeckle={onHeckle}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Applaud Jinx/ }));
+    expect(onCheer).toHaveBeenCalledWith("jinx");
+    await userEvent.type(screen.getByLabelText("Address the court"), "Order!");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Enter into the record" }),
+    );
+    expect(onHeckle).toHaveBeenCalledWith("Order!");
+  });
+});

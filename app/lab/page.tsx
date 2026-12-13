@@ -24,6 +24,7 @@ const LAB_PAGES: LabPage[] = [
     href: "/lab/contracts",
     title: "Contracts: the recorded fixtures, read out plainly",
   },
+  { href: "/lab/stage", title: "Stage: the hearing and the judgment" },
 ];
 
 export default function LabIndex() {
