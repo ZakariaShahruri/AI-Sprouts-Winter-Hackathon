@@ -234,6 +234,7 @@ describe("checks", () => {
         overBudget: 2,
         duplicates: 1,
         invalid: 0,
+        unsuitable: 0,
       },
       25,
     );
@@ -246,7 +247,13 @@ describe("checks", () => {
   it("describeProblems is empty for a good list", () => {
     expect(
       describeProblems(
-        { gifts: full, overBudget: 0, duplicates: 0, invalid: 0 },
+        {
+          gifts: full,
+          overBudget: 0,
+          duplicates: 0,
+          invalid: 0,
+          unsuitable: 0,
+        },
         40,
       ),
     ).toBe("");
@@ -268,5 +275,26 @@ describe("pickIdeas", () => {
     expect(picked).toHaveLength(6);
     expect(missingCategories(picked)).toEqual([]);
     expect(picked.map((g) => g.id)).toEqual(["a", "b", "c", "d", "m", "w"]);
+  });
+});
+
+describe("cleanIdeas family-friendly filter", () => {
+  it("drops a gift whose name has a double meaning and says why", () => {
+    const cleaned = cleanIdeas(
+      [
+        {
+          id: "socks",
+          name: "Pair of Tits Birdwatching Socks",
+          description: "Socks with little birds on them.",
+          estimatedPrice: 12,
+          category: "wild",
+          whyItFits: "He loves birdwatching.",
+        },
+      ],
+      40,
+    );
+    expect(cleaned.gifts).toEqual([]);
+    expect(cleaned.unsuitable).toBe(1);
+    expect(describeProblems(cleaned, 40)).toContain("double meaning");
   });
 });

@@ -1,3 +1,4 @@
+import { allFamilyFriendly } from "@/lib/content-guard";
 import { z } from "zod";
 
 import { fitsBudget } from "@/lib/budget";
@@ -64,7 +65,7 @@ Rules:
 - Be specific. Every gift must be built around one of their actual interests, named in the gift or its description. Generic gifts ("a nice scarf", "a gift card", "a box of chocolates") are not allowed.
 - Price: estimatedPrice is a realistic typical price in US dollars, as a plain number. It must be at or under the budget. Never go over. Mix price points; don't put every gift at the limit.
 - No brand names, store names, website names or URLs. Describe the item itself.
-- Family-friendly only. Fit the age group: nothing unsafe for a kid, nothing childish for an adult unless it's clearly a joke they'd enjoy.
+- Family-friendly only. No innuendo or double meanings, even from real animal or bird names (pick a different bird). No alcohol, weapons or smoking. Fit the age group: nothing unsafe for a kid, nothing childish for an adult unless it's clearly a joke they'd enjoy.
 - Wild gifts must be safe: no weapons, fire, live animals, alcohol, pranks that hurt or scare, or dangerous stunts.
 - Don't suggest anything on the "already suggested" list, or a close variant of it. Find new ideas.
 - Each id is a short, unique, lowercase slug of up to ${ID_TARGET} characters, like "bird-journal".
@@ -180,6 +181,8 @@ export type CleanedIdeas = {
   overBudget: number;
   duplicates: number;
   invalid: number;
+  /** Gifts dropped for words that aren't family-friendly. */
+  unsuitable: number;
 };
 
 /**
@@ -196,6 +199,7 @@ export function cleanIdeas(
   let overBudget = 0;
   let duplicates = 0;
   let invalid = 0;
+  let unsuitable = 0;
 
   for (const candidate of raw) {
     const tidy = tidyGift(candidate);
@@ -205,6 +209,10 @@ export function cleanIdeas(
       continue;
     }
     const gift = parsed.data;
+    if (!allFamilyFriendly([gift.name, gift.description, gift.whyItFits])) {
+      unsuitable += 1;
+      continue;
+    }
     if (!fitsBudget(gift, budget)) {
       overBudget += 1;
       continue;
@@ -220,7 +228,7 @@ export function cleanIdeas(
     gifts.push({ ...gift, id });
   }
 
-  return { gifts, overBudget, duplicates, invalid };
+  return { gifts, overBudget, duplicates, invalid, unsuitable };
 }
 
 export function missingCategories(gifts: readonly Gift[]): GiftCategory[] {
@@ -246,6 +254,11 @@ export function describeProblems(
   }
   if (cleaned.duplicates > 0) {
     problems.push(`${cleaned.duplicates} gift(s) were repeats.`);
+  }
+  if (cleaned.unsuitable > 0) {
+    problems.push(
+      `${cleaned.unsuitable} gift(s) used a word with a double meaning or an adult theme. Keep every word squeaky clean.`,
+    );
   }
   if (cleaned.invalid > 0) {
     problems.push(`${cleaned.invalid} gift(s) were missing details.`);
