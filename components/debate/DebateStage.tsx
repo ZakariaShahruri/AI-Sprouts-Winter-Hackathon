@@ -4,7 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import { ChatBubble } from "@/components/debate/ChatBubble";
 import { CheerButtons } from "@/components/debate/CheerButtons";
-import { courtCopy } from "@/components/debate/courtCopy";
+import { copy } from "@/lib/copy";
 import { ElfBench, STAGE_ROW_CLASS } from "@/components/debate/ElfBench";
 import { plateStyle } from "@/components/debate/elfStyles";
 import { HeckleBar } from "@/components/debate/HeckleBar";
@@ -63,10 +63,10 @@ function CourtBar({ recipient }: Pick<DebateStageExtras, "recipient">) {
       className="surface-bench flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3"
       style={plateStyle("santa")}
     >
-      <p className="nameplate">{courtCopy.presiding}</p>
+      <p className="nameplate">{copy.court.presiding}</p>
       {recipient && (
         <p className="font-display text-lede text-surface-paper italic">
-          {courtCopy.inRe} {recipient.name}, {courtCopy.budget}{" "}
+          {copy.court.inRe} {recipient.name}, {copy.court.budget}{" "}
           <span className="numerals font-body">
             {formatPrice(recipient.budget)}
           </span>
@@ -178,13 +178,13 @@ function OfficialRecord({
     <div
       ref={scrollRef}
       role="region"
-      aria-label={courtCopy.recordLabel}
+      aria-label={copy.court.recordLabel}
       tabIndex={0}
       className="surface-ledger max-h-[32rem] overflow-y-auto bg-local text-body lg:max-h-[40rem] lg:text-record"
       data-record
     >
       <p className="caps leading-(--spacing-line) text-margin">
-        {courtCopy.recordHead}
+        {copy.court.recordHead}
       </p>
       <ol aria-live="polite" aria-relevant="additions">
         <RecordEntries
@@ -218,7 +218,7 @@ function CarryOnButton() {
       className="cursor-pointer justify-self-end border border-brass-bright px-6 py-2 text-label text-brass-bright caps hover:bg-surface-bench"
       data-carry-on
     >
-      {courtCopy.carryOn}
+      {copy.court.carryOn}
     </button>
   );
 }
@@ -252,7 +252,7 @@ export function DebateStage({
   // An elf keeps speaking until the typewriter has caught up with the stream.
   const speakingElf = activeElf ?? typing.catchingUp;
   return (
-    <section className="grid gap-6" aria-label={courtCopy.recordHead}>
+    <section className="grid gap-6" aria-label={copy.court.recordHead}>
       <CourtBar recipient={recipient} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,24rem)_1fr]">
         <div className="grid content-start gap-4">

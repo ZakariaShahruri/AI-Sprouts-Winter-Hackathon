@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 
 import { Avatar } from "@/components/avatar/Avatar";
 import { plateStyle } from "@/components/debate/elfStyles";
-import { deliberationLines } from "@/components/judging/deliberationCopy";
 import { copy } from "@/lib/copy";
 import { playDrumroll } from "@/lib/sound";
 
@@ -19,7 +18,7 @@ export function SantaDeliberation() {
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setLineIndex((index) => (index + 1) % deliberationLines.length);
+      setLineIndex((index) => (index + 1) % copy.deliberation.length);
     }, LINE_INTERVAL_MS);
     return () => window.clearInterval(timer);
   }, []);
@@ -46,7 +45,7 @@ export function SantaDeliberation() {
           className="deliberation-line text-body text-ink-muted"
           data-deliberation-line
         >
-          {deliberationLines[lineIndex]}
+          {copy.deliberation[lineIndex]}
         </p>
       </div>
     </div>

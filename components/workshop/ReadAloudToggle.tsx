@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
+import { copy } from "@/lib/copy";
 import {
   isReadAloudOn,
   setReadAloudOn,
@@ -29,8 +30,10 @@ export function ReadAloudToggle({ className }: { className?: string }) {
         .join(" ")}
       data-read-aloud-toggle
     >
-      Read aloud
-      <span aria-hidden="true">: {on ? "on" : "off"}</span>
+      {copy.readAloud.label}
+      <span aria-hidden="true">
+        : {on ? copy.readAloud.on : copy.readAloud.off}
+      </span>
     </button>
   );
 }

@@ -1,4 +1,4 @@
-import { courtCopy } from "@/components/debate/courtCopy";
+import { copy } from "@/lib/copy";
 import { plateStyle } from "@/components/debate/elfStyles";
 import { CHARACTERS } from "@/lib/characters";
 import type { CheerButtonsProps } from "@/lib/props";
@@ -14,11 +14,14 @@ export function CheerButtons({
   return (
     <div
       role="group"
-      aria-label={courtCopy.applaudGroup}
+      aria-label={copy.court.applaudGroup}
       className="grid grid-cols-3 gap-2 lg:grid-cols-1"
     >
       {ELF_IDS.map((elf) => {
-        const label = courtCopy.applaud(CHARACTERS[elf].name);
+        const label = copy.court.applaud.replace(
+          "{name}",
+          CHARACTERS[elf].name,
+        );
         return (
           <button
             key={elf}

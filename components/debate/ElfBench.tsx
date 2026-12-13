@@ -1,4 +1,4 @@
-import { courtCopy } from "@/components/debate/courtCopy";
+import { copy } from "@/lib/copy";
 import { ElfAvatar } from "@/components/debate/ElfAvatar";
 import { plateStyle } from "@/components/debate/elfStyles";
 import { CHARACTERS } from "@/lib/characters";
@@ -48,7 +48,7 @@ export function ElfBench({
         <ElfAvatar elf={elf} mood={mood} speaking={speaking} />
       </div>
       <p className="nameplate px-2">{name}</p>
-      <p className="sr-only">{courtCopy.counsel[elf]}</p>
+      <p className="sr-only">{copy.court.counsel[elf]}</p>
       <p className="grid justify-items-center text-surface-paper">
         <span
           className="numerals font-body text-count font-semibold"
@@ -56,7 +56,7 @@ export function ElfBench({
         >
           {cheers}
         </span>
-        <span className="caps text-brass-bright">{courtCopy.cheers}</span>
+        <span className="caps text-brass-bright">{copy.court.cheers}</span>
       </p>
     </li>
   );

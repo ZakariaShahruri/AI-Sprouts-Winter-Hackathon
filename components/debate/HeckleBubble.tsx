@@ -1,4 +1,4 @@
-import { courtCopy } from "@/components/debate/courtCopy";
+import { copy } from "@/lib/copy";
 import type { HeckleBubbleProps } from "@/lib/props";
 
 import { LineNumber } from "@/components/debate/LineNumber";
@@ -11,7 +11,7 @@ export function HeckleBubble({ entry, line }: Props) {
     <li className="relative mb-8 italic" data-entry="heckle">
       {line !== undefined && <LineNumber line={line} />}
       <span className="block font-semibold text-margin not-italic">
-        {courtCopy.fromGallery}
+        {copy.court.fromGallery}
       </span>
       {entry.text}
     </li>
