@@ -7,7 +7,24 @@ export const metadata: Metadata = {
 
 type LabPage = { href: string; title: string };
 
-const LAB_PAGES: LabPage[] = [];
+const LAB_PAGES: LabPage[] = [
+  {
+    href: "/lab/tokens",
+    title: "Design tokens: colour, type, surfaces and full specimens",
+  },
+  {
+    href: "/lab/directions/courtroom",
+    title: "Courtroom direction: the frozen art direction reference",
+  },
+  {
+    href: "/lab/avatar",
+    title: "Avatar: switch Bolt's moods and toggle speaking",
+  },
+  {
+    href: "/lab/contracts",
+    title: "Contracts: the recorded fixtures, read out plainly",
+  },
+];
 
 export default function LabIndex() {
   return (
