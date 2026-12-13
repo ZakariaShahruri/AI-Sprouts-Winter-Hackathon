@@ -27,11 +27,14 @@ import {
 import { useReadAloud } from "@/hooks/useReadAloud";
 import { PresetChips } from "@/components/workshop/PresetChips";
 import { RecipientForm } from "@/components/workshop/RecipientForm";
+import { RivalryLine } from "@/components/rivalry/RivalryLine";
 import { Snow } from "@/components/workshop/Snow";
 import { useWorkshop } from "@/hooks/useWorkshop";
 import { copy } from "@/lib/copy";
 import { createFixtureSource } from "@/lib/data-source/fixture";
 import { createLiveSource } from "@/lib/data-source/live";
+import { flags } from "@/lib/flags";
+import { recordWins, winnersOf } from "@/lib/rivalry";
 import type { DataSource } from "@/lib/data-source/types";
 import { PRESETS, type Preset } from "@/lib/presets";
 import type { Recipient } from "@/lib/schemas";
@@ -166,6 +169,17 @@ export function Workshop() {
     transcript: state.transcript,
     verdictReason: spokenReason === verdictReason ? verdictReason : undefined,
   });
+
+  // Each finished verdict adds a win for the elves who backed Santa's pick.
+  const recordedReason = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const verdict = workshop.santaRevealProps?.verdict;
+    if (!flags.rivalry || !verdict) return;
+    if (revealedReason !== verdict.reason) return;
+    if (recordedReason.current === verdict.reason) return;
+    recordedReason.current = verdict.reason;
+    recordWins(winnersOf(state.transcript, verdict.pickGiftId));
+  }, [revealedReason, workshop.santaRevealProps, state.transcript]);
 
   // The form remounts with a preset's details when one is picked.
   const [formSeed, setFormSeed] = useState<{ key: string; value?: Recipient }>({
@@ -318,6 +332,7 @@ export function Workshop() {
 
         {debateStarted ? (
           <Section id="hearing" label="The hearing">
+            {flags.rivalry ? <RivalryLine /> : null}
             <DebateStage
               {...workshop.debateStageProps}
               recipient={recipient}

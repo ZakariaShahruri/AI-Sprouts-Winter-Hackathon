@@ -10,7 +10,8 @@ export type FlagName =
   | "familyMode"
   | "budgetAudit"
   | "liveGallery"
-  | "sound";
+  | "sound"
+  | "rivalry";
 
 export type Flags = Readonly<Record<FlagName, boolean>>;
 
@@ -23,4 +24,5 @@ export const flags: Flags = Object.freeze({
   budgetAudit: false,
   liveGallery: false,
   sound: false,
+  rivalry: true,
 });

@@ -332,12 +332,21 @@ export const DebateRoundSchema = z.union([
 ]);
 export type DebateRound = z.infer<typeof DebateRoundSchema>;
 
+/** Season win counts per elf, passed to elf prompts as optional context. */
+export const RivalryCountsSchema = z.object({
+  bolt: z.number().int().min(0).max(9999),
+  holly: z.number().int().min(0).max(9999),
+  jinx: z.number().int().min(0).max(9999),
+});
+export type RivalryCounts = z.infer<typeof RivalryCountsSchema>;
+
 export const ElfTurnRequestSchema = z.object({
   elf: ElfIdSchema,
   round: DebateRoundSchema,
   recipient: RecipientSchema,
   gifts: GiftListSchema,
   transcript: TranscriptSchema,
+  rivalry: RivalryCountsSchema.optional(),
 });
 export type ElfTurnRequest = z.infer<typeof ElfTurnRequestSchema>;
 

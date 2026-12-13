@@ -12,6 +12,7 @@ import {
   type ElfTurnRequest,
   type Gift,
   type HeckleEntry,
+  type RivalryCounts,
   type Recipient,
   type TranscriptEntry,
 } from "@/lib/schemas";
@@ -136,6 +137,14 @@ function cheersRule(
   return `The crowd's cheers so far: ${formatTally(tally)}. React to the count in a few words: brag if you lead, sulk if you trail.`;
 }
 
+function rivalryRule(rivalry: RivalryCounts | undefined): string | undefined {
+  if (!rivalry || ELF_IDS.every((elf) => rivalry[elf] === 0)) return undefined;
+  const board = ELF_IDS.map((elf) => `${nameOf(elf)} ${rivalry[elf]}`).join(
+    ", ",
+  );
+  return `Season scoreboard of verdicts won: ${board}. You may mention it once, briefly, if it suits you. Don't make it the point of your turn.`;
+}
+
 function metaRule(elf: ElfId): string {
   const moods = CHARACTERS[elf].moods.join(", ");
   const rivals = rivalsOf(elf).join('" or "');
@@ -157,6 +166,7 @@ function turnRules(request: ElfTurnRequest): string {
     roundRule(request),
     heckleRule(request.transcript),
     cheersRule(request.transcript),
+    rivalryRule(request.rivalry),
     `Say 2 to 4 sentences, around 60 words and always under ${ELF_TEXT_MAX} characters. Plain text only: no lists, no headings, no stage directions apart from your own tics.`,
     "Only use gifts on the list. Never go over the budget, never quote an exact price, never name a real store or brand.",
   ].filter((rule): rule is string => rule !== undefined);

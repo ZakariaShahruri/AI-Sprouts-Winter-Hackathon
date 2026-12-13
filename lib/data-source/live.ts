@@ -1,3 +1,5 @@
+import { flags } from "@/lib/flags";
+import { getRivalryCounts, hasAnyWins } from "@/lib/rivalry";
 import type { z } from "zod";
 
 import {
@@ -83,7 +85,13 @@ export function createLiveSource(options: LiveSourceOptions = {}): DataSource {
     request: ElfTurnRequest,
     signal?: AbortSignal,
   ): AsyncGenerator<string> {
-    const response = await post("/api/elf", request, signal);
+    const counts = flags.rivalry ? getRivalryCounts() : undefined;
+    const rivalry = counts && hasAnyWins(counts) ? counts : undefined;
+    const response = await post(
+      "/api/elf",
+      rivalry ? { ...request, rivalry } : request,
+      signal,
+    );
     if (!response.body) {
       throw new DataSourceError("invalid-response", "/api/elf sent no body");
     }

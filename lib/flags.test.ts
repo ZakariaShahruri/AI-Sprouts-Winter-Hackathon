@@ -11,6 +11,7 @@ describe("flags", () => {
         "familyMode",
         "interview",
         "liveGallery",
+        "rivalry",
         "shareLink",
         "sketch",
         "sound",
@@ -18,8 +19,11 @@ describe("flags", () => {
     );
   });
 
-  it("turns everything off by default", () => {
-    for (const value of Object.values(flags)) expect(value).toBe(false);
+  it("turns everything off except finished features", () => {
+    const on = Object.entries(flags)
+      .filter(([, value]) => value)
+      .map(([name]) => name);
+    expect(on).toEqual(["rivalry"]);
   });
 
   it("can't be changed at runtime", () => {
