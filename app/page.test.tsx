@@ -9,7 +9,7 @@ describe("Home", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Santa's Workshop Gift Finder",
+        name: "Objection, Santa!",
       }),
     ).toBeInTheDocument();
   });

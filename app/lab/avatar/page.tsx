@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { AvatarLab } from "@/components/avatar/lab/AvatarLab";
 
 export const metadata: Metadata = {
-  title: "Avatar lab | Santa's Workshop Gift Finder",
+  title: "Avatar lab | Objection, Santa!",
 };
 
 export default function AvatarLabPage() {
