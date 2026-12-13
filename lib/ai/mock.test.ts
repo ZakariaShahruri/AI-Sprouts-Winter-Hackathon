@@ -1,7 +1,4 @@
-import {
-  APIConnectionTimeoutError,
-  APIUserAbortError,
-} from "@anthropic-ai/sdk";
+import { APIConnectionTimeoutError, APIUserAbortError } from "openai";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {

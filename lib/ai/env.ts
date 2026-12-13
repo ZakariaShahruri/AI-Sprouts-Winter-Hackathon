@@ -1,6 +1,6 @@
 export type AiRole = "ideas" | "elf" | "santa" | "health";
 
-export const DEFAULT_MODEL = "claude-sonnet-5-5";
+export const DEFAULT_MODEL = "gpt-6.2-sol";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -18,7 +18,7 @@ export function resolveModel(role: AiRole, env: Env = process.env): string {
         ? readVar(env, "SANTA_MODEL")
         : undefined;
 
-  return roleOverride ?? readVar(env, "ANTHROPIC_MODEL") ?? DEFAULT_MODEL;
+  return roleOverride ?? readVar(env, "OPENAI_MODEL") ?? DEFAULT_MODEL;
 }
 
 export function isMockMode(env: Env = process.env): boolean {

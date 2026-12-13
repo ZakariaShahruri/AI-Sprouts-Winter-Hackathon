@@ -3,15 +3,14 @@ import { z } from "zod";
 
 const sdk = vi.hoisted(() => ({
   create: vi.fn(),
-  stream: vi.fn(),
 }));
 
-vi.mock("@anthropic-ai/sdk", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@anthropic-ai/sdk")>();
-  class FakeAnthropic {
-    messages = { create: sdk.create, stream: sdk.stream };
+vi.mock("openai", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("openai")>();
+  class FakeOpenAI {
+    responses = { create: sdk.create };
   }
-  return { ...actual, default: FakeAnthropic };
+  return { ...actual, default: FakeOpenAI };
 });
 
 const LineSchema = z.object({ line: z.string() });
@@ -39,13 +38,18 @@ async function collect(iterable: AsyncIterable<string>): Promise<string> {
   return text;
 }
 
-function textMessage(text: string, stopReason = "end_turn") {
-  return { stop_reason: stopReason, content: [{ type: "text", text }] };
+function textResponse(text: string) {
+  return {
+    status: "completed",
+    output: [
+      { type: "reasoning", content: [] },
+      { type: "message", content: [{ type: "output_text", text }] },
+    ],
+  };
 }
 
 beforeEach(() => {
   sdk.create.mockReset();
-  sdk.stream.mockReset();
 });
 
 describe("production guard", () => {
@@ -68,7 +72,7 @@ describe("mock mode", () => {
     vi.stubEnv("VERCEL_ENV", "");
   });
 
-  it("callJson answers from the mock without calling Anthropic", async () => {
+  it("callJson answers from the mock without calling OpenAI", async () => {
     const { callJson } = await loadClient();
     const { MOCK_HEALTH_LINE } = await loadMock();
     await expect(callJson(LineSchema, baseParams)).resolves.toEqual({
@@ -104,19 +108,19 @@ describe("mock mode", () => {
       streamText({ ...baseParams, role: "elf", mockKey: "elf:holly" }),
     );
     expect(text).toBe("Holly says hello.");
-    expect(sdk.stream).not.toHaveBeenCalled();
+    expect(sdk.create).not.toHaveBeenCalled();
   });
 });
 
 describe("live mode (SDK mocked)", () => {
   beforeEach(() => {
     vi.stubEnv("AI_MOCK", "");
-    vi.stubEnv("ANTHROPIC_MODEL", "");
+    vi.stubEnv("OPENAI_MODEL", "");
     vi.stubEnv("ELF_MODEL", "model-elf");
   });
 
   it("callJson sends the request and validates the reply", async () => {
-    sdk.create.mockResolvedValue(textMessage('{"line":"Ho ho ho!"}'));
+    sdk.create.mockResolvedValue(textResponse('{"line":"Ho ho ho!"}'));
     const { callJson } = await loadClient();
     const controller = new AbortController();
 
@@ -129,29 +133,46 @@ describe("live mode (SDK mocked)", () => {
     expect(result).toEqual({ line: "Ho ho ho!" });
     const [body, options] = sdk.create.mock.calls[0] ?? [];
     expect(body).toMatchObject({
-      model: "claude-sonnet-5-5",
-      max_tokens: 60,
-      system: "Be jolly.",
-      messages: baseParams.messages,
-      output_config: { format: { type: "json_schema" } },
+      model: "gpt-6.2-sol",
+      max_output_tokens: 60,
+      instructions: "Be jolly.",
+      input: baseParams.messages,
+      text: { format: { type: "json_schema", name: "health_output" } },
     });
     expect(body).not.toHaveProperty("temperature");
     expect(options).toEqual({ signal: controller.signal });
   });
 
   it.each([
-    ["refusal", "refusal"],
-    ["max_tokens", "truncated"],
-  ])("callJson maps stop reason %s to %s", async (stopReason, reason) => {
-    sdk.create.mockResolvedValue(textMessage('{"line":"x"}', stopReason));
+    ["max_output_tokens", "truncated"],
+    ["content_filter", "refusal"],
+  ])("callJson maps incomplete reason %s to %s", async (why, reason) => {
+    sdk.create.mockResolvedValue({
+      status: "incomplete",
+      incomplete_details: { reason: why },
+      output: [],
+    });
     const { callJson } = await loadClient();
     await expect(callJson(LineSchema, baseParams)).rejects.toMatchObject({
       reason,
     });
   });
 
+  it("callJson reports a refusal", async () => {
+    sdk.create.mockResolvedValue({
+      status: "completed",
+      output: [
+        { type: "message", content: [{ type: "refusal", refusal: "No." }] },
+      ],
+    });
+    const { callJson } = await loadClient();
+    await expect(callJson(LineSchema, baseParams)).rejects.toMatchObject({
+      reason: "refusal",
+    });
+  });
+
   it("callJson reports an empty reply", async () => {
-    sdk.create.mockResolvedValue({ stop_reason: "end_turn", content: [] });
+    sdk.create.mockResolvedValue({ status: "completed", output: [] });
     const { callJson } = await loadClient();
     await expect(callJson(LineSchema, baseParams)).rejects.toMatchObject({
       reason: "empty",
@@ -166,26 +187,21 @@ describe("live mode (SDK mocked)", () => {
 
   it("streamText yields only text deltas, using the role's model", async () => {
     async function* events() {
-      yield { type: "message_start" };
-      yield {
-        type: "content_block_delta",
-        delta: { type: "text_delta", text: "Jinx " },
-      };
-      yield {
-        type: "content_block_delta",
-        delta: { type: "input_json_delta", partial_json: "{}" },
-      };
-      yield {
-        type: "content_block_delta",
-        delta: { type: "text_delta", text: "wins." },
-      };
+      yield { type: "response.created" };
+      yield { type: "response.output_text.delta", delta: "Jinx " };
+      yield { type: "response.reasoning_summary_text.delta", delta: "hmm" };
+      yield { type: "response.output_text.delta", delta: "wins." };
+      yield { type: "response.completed" };
     }
-    sdk.stream.mockReturnValue(events());
+    sdk.create.mockResolvedValue(events());
     const { streamText } = await loadClient();
 
     const text = await collect(streamText({ ...baseParams, role: "elf" }));
 
     expect(text).toBe("Jinx wins.");
-    expect(sdk.stream.mock.calls[0]?.[0]).toMatchObject({ model: "model-elf" });
+    expect(sdk.create.mock.calls[0]?.[0]).toMatchObject({
+      model: "model-elf",
+      stream: true,
+    });
   });
 });
