@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import { flags } from "@/lib/flags";
 import { GalleryPollSchema } from "@/lib/live/gallery-types";
@@ -9,6 +9,10 @@ const POLL_MS = 2000;
 const noopSubscribe = () => () => {};
 const readOrigin = () => window.location.origin;
 const serverOrigin = () => "";
+
+// One room per page load, made on the client (never during prerender).
+let roomId: string | undefined;
+const readRoom = () => (roomId ??= randomRoom());
 
 function randomRoom(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(6));
@@ -29,7 +33,7 @@ type Options = {
  */
 export function useLiveGallery({ enabled, state, heckle, cheer }: Options) {
   const active = flags.liveGallery && enabled && state.phase === "debating";
-  const [room] = useState(() => (flags.liveGallery ? randomRoom() : ""));
+  const room = useSyncExternalStore(noopSubscribe, readRoom, serverOrigin);
   const origin = useSyncExternalStore(noopSubscribe, readOrigin, serverOrigin);
   const cursor = useRef(0);
   const queue = useRef<string[]>([]);
@@ -39,7 +43,7 @@ export function useLiveGallery({ enabled, state, heckle, cheer }: Options) {
   });
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || !room) return;
     let stopped = false;
     const tick = async () => {
       try {
@@ -70,5 +74,5 @@ export function useLiveGallery({ enabled, state, heckle, cheer }: Options) {
     };
   }, [active, room]);
 
-  return active && origin ? `${origin}/gallery/${room}` : undefined;
+  return active && origin && room ? `${origin}/gallery/${room}` : undefined;
 }
