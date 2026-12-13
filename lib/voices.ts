@@ -1,5 +1,5 @@
 import { CHARACTERS } from "@/lib/characters";
-import type { CharacterId } from "@/lib/characters";
+import type { CharacterId } from "@/lib/schemas";
 
 /**
  * Read-aloud for the debate, using the browser's built-in speech. Nothing

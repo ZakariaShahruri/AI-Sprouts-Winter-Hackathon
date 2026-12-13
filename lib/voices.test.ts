@@ -74,8 +74,8 @@ describe("speak", () => {
       "First",
       "Second",
     ]);
-    expect(spoken[0].pitch).toBe(0.85);
-    expect(spoken[1].pitch).toBe(1.6);
+    expect(spoken[0]?.pitch).toBe(0.85);
+    expect(spoken[1]?.pitch).toBe(1.6);
   });
   it("skips lines that are only sound effects", () => {
     speak("bolt", "*clank*");
