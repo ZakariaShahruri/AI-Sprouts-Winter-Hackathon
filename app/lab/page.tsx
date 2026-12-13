@@ -24,6 +24,10 @@ const LAB_PAGES: LabPage[] = [
     href: "/lab/contracts",
     title: "Contracts: the recorded fixtures, read out plainly",
   },
+  {
+    href: "/lab/intake",
+    title: "Intake: the petition form, presets and exhibit cards",
+  },
   { href: "/lab/stage", title: "Stage: the hearing and the judgment" },
 ];
 
