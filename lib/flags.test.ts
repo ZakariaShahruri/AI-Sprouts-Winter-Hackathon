@@ -13,8 +13,6 @@ describe("flags", () => {
         "liveGallery",
         "rivalry",
         "shareLink",
-        "shareLink",
-        "sketch",
         "sketch",
         "sound",
       ].sort(),
