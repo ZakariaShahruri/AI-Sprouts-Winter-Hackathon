@@ -11,9 +11,9 @@ export default function AvatarLabPage() {
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-8">
       <h1 className="text-2xl font-bold">Avatar lab</h1>
       <p className="text-sm text-neutral-700">
-        Bolt with placeholder art. Switch moods to see the layers cross-fade,
-        and toggle speaking for the mouth flap and bob. When not speaking he
-        breathes slowly and blinks now and then.
+        The whole cast. Pick a character, switch moods to see the layers
+        cross-fade, and toggle speaking for the mouth flap and bob. When not
+        speaking they breathe slowly and blink now and then.
       </p>
       <AvatarLab />
       <p className="text-sm text-neutral-700">
