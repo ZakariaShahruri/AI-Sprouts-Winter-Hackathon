@@ -29,6 +29,8 @@ import { PresetChips } from "@/components/workshop/PresetChips";
 import { RecipientForm } from "@/components/workshop/RecipientForm";
 import { RivalryLine } from "@/components/rivalry/RivalryLine";
 import { Snow } from "@/components/workshop/Snow";
+import { InterviewPanel } from "@/components/interview/InterviewPanel";
+import { useInterview } from "@/hooks/useInterview";
 import { useWorkshop } from "@/hooks/useWorkshop";
 import { copy } from "@/lib/copy";
 import { createFixtureSource } from "@/lib/data-source/fixture";
@@ -226,6 +228,12 @@ export function Workshop() {
     workshop.debateStageProps.transcript.length > 0 ||
     workshop.debateStageProps.activeElf !== undefined;
 
+  const interview = useInterview(workshop.submit);
+  function submitPetition(next: Recipient) {
+    if (flags.interview && !replay) void interview.begin(next);
+    else workshop.submit(next);
+  }
+
   function pickPreset(preset: Preset) {
     setFormSeed({ key: `${preset.id}-${Date.now()}`, value: preset.recipient });
     workshop.submit(preset.recipient);
@@ -277,8 +285,8 @@ export function Workshop() {
             <RecipientForm
               key={formSeed.key}
               initialRecipient={formSeed.value}
-              disabled={busy}
-              onSubmit={workshop.submit}
+              disabled={busy || interview.interviewing}
+              onSubmit={submitPetition}
             />
             <PresetChips
               presets={PRESETS}
@@ -286,6 +294,12 @@ export function Workshop() {
               onPick={pickPreset}
             />
           </div>
+          {interview.interviewing ? (
+            <InterviewPanel
+              questions={interview.questions}
+              onDone={interview.finish}
+            />
+          ) : null}
         </Section>
 
         {error?.step === "ideas" ? (
