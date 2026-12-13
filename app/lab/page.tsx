@@ -28,6 +28,7 @@ const LAB_PAGES: LabPage[] = [
     href: "/lab/intake",
     title: "Intake: the petition form, presets and exhibit cards",
   },
+  { href: "/lab/stage", title: "Stage: the hearing and the judgment" },
 ];
 
 export default function LabIndex() {

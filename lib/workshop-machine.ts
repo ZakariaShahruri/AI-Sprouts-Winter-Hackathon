@@ -83,8 +83,18 @@ export type WorkshopState = {
 };
 
 /** Bolt, Holly, Jinx in each round. */
+/**
+ * Round 1 goes Bolt, Holly, Jinx. Round 2 goes Bolt, Jinx, Holly, so Holly
+ * closes the debate. The recorded fixtures follow this order too.
+ */
+const ROUND_ORDER: Record<DebateRound, readonly ElfId[]> = {
+  1: ["bolt", "holly", "jinx"],
+  2: ["bolt", "jinx", "holly"],
+};
 export const DEBATE_ORDER: readonly { elf: ElfId; round: DebateRound }[] =
-  DEBATE_ROUNDS.flatMap((round) => ELF_IDS.map((elf) => ({ elf, round })));
+  DEBATE_ROUNDS.flatMap((round) =>
+    ROUND_ORDER[round].map((elf) => ({ elf, round })),
+  );
 export const DEBATE_TURNS = DEBATE_ORDER.length;
 
 /** Heckles that can wait between two turns. */
