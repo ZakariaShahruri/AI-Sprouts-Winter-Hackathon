@@ -1,3 +1,4 @@
+import { allFamilyFriendly } from "@/lib/content-guard";
 import {
   fallbackPick,
   filterToBudget,
@@ -48,6 +49,20 @@ export function checkVerdict(
     return {
       ok: false,
       reason: `${gift.name} costs about ${formatPrice(gift.estimatedPrice)}, over the ${formatPrice(recipient.budget)} budget. Pick a gift that fits.`,
+    };
+  }
+  const texts = [
+    verdict.reason,
+    verdict.crowdNote ?? "",
+    ...Object.values(verdict.rulings),
+    ...verdict.tagPoem,
+    ...Object.values(verdict.card),
+  ];
+  if (!allFamilyFriendly(texts)) {
+    return {
+      ok: false,
+      reason:
+        "Some words had a double meaning or an adult theme. Keep every word family-friendly.",
     };
   }
   if (!VerdictSchema.safeParse(verdict).success) {

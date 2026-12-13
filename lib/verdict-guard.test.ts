@@ -211,3 +211,18 @@ describe("guardVerdict", () => {
     expect(outcome.source).toBe("fallback");
   });
 });
+
+describe("checkVerdict family-friendly filter", () => {
+  it("rejects a verdict with a word that has a double meaning", () => {
+    const request = {
+      recipient: waltFixture.recipient,
+      gifts: waltFixture.ideas,
+      transcript: waltFixture.transcript,
+    };
+    const verdict = {
+      ...waltFixture.verdict,
+      reason: "A tit feeder for Walt.",
+    };
+    expect(checkVerdict(verdict, request).ok).toBe(false);
+  });
+});
