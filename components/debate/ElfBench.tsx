@@ -64,6 +64,6 @@ export function ElfBench({
 
 /** The little stage the three counsel stand on, frames overlapping. */
 export const STAGE_ROW_CLASS = [
-  "relative mx-auto grid w-full max-w-sm grid-cols-[repeat(3,5.75rem)] justify-center px-3 pt-2 pb-4 sm:grid-cols-[repeat(3,7rem)]",
+  "relative mx-auto grid w-full max-w-sm grid-cols-[repeat(3,5.75rem)] justify-center px-3 pt-3 pb-4 sm:grid-cols-[repeat(3,7rem)]",
   "before:absolute before:inset-x-0 before:top-[4.75rem] before:bottom-0 before:surface-bench sm:before:top-[5.75rem]",
 ].join(" ");
