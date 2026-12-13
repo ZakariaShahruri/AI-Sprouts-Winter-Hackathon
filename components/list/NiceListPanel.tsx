@@ -1,8 +1,12 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 
+import { FamilyPanel } from "@/components/list/FamilyPanel";
 import { NiceList } from "@/components/list/NiceList";
+import { copy } from "@/lib/copy";
+import { canPlanFamily } from "@/lib/family/request";
+import { flags } from "@/lib/flags";
 import {
   getNiceList,
   getServerNiceList,
@@ -17,6 +21,28 @@ export function NiceListPanel() {
     getNiceList,
     getServerNiceList,
   );
+  const [familyOpen, setFamilyOpen] = useState(false);
   if (items.length === 0) return null;
-  return <NiceList items={items} onRemove={removeFromNiceList} />;
+  const canPlan = flags.familyMode && canPlanFamily(items);
+  return (
+    <div className="grid content-start gap-0">
+      <NiceList items={items} onRemove={removeFromNiceList} />
+      {canPlan ? (
+        <div className="grid gap-3 bg-surface-paper px-6 pb-6 text-ink">
+          {familyOpen && canPlanFamily(items) ? (
+            <FamilyPanel items={items} onClose={() => setFamilyOpen(false)} />
+          ) : (
+            <button
+              type="button"
+              data-family-open
+              onClick={() => setFamilyOpen(true)}
+              className="cursor-pointer text-left underline"
+            >
+              {copy.family.open}
+            </button>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
 }

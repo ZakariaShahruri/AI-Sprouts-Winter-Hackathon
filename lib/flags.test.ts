@@ -22,6 +22,7 @@ describe("flags", () => {
   it("turns everything off except finished features", () => {
     const finished = new Set([
       "budgetAudit",
+      "familyMode",
       "interview",
       "liveGallery",
       "rivalry",

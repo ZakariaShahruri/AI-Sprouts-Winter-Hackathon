@@ -189,6 +189,18 @@ export const copy = {
   rivalry: {
     label: "Wins this season:",
   },
+  family: {
+    open: "Plan the whole family",
+    heading: "Santa's family ledger",
+    budgetLabel: "Total budget for everyone",
+    ask: "Ask Santa to divide it",
+    asking: "Santa is counting coins...",
+    close: "Close the ledger",
+    failed: "Santa dropped his abacus. Try again in a moment.",
+    totalLine: "Spending",
+    fallbackNote: "Santa's pen ran dry, so the budget was split evenly.",
+    fallbackReason: "An even share, and this gift fits it best.",
+  },
   gallery: {
     joinHeading: "Join the gallery",
     joinHint: "Scan to heckle and applaud from your phone",
