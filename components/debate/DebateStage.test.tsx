@@ -1,9 +1,20 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { DebateStage } from "@/components/debate/DebateStage";
-import { waitForReading } from "@/components/debate/readingWait";
+import {
+  isTurnSkipped,
+  resetTurnSkip,
+  waitForReading,
+} from "@/components/debate/readingWait";
 import { waltFixture } from "@/lib/fixtures/walt";
 import type { DebateStageProps } from "@/lib/props";
 
@@ -218,9 +229,11 @@ describe("DebateStage", () => {
     }
   });
 
-  it("offers Carry on only while the debate waits, and ends the wait", async () => {
-    renderStage();
-    expect(screen.queryByRole("button", { name: "Carry on" })).toBeNull();
+  it("offers Next only while an elf has the floor, and ends the wait", async () => {
+    const { container } = renderStage();
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+    // The slot keeps its height when empty.
+    expect(container.querySelector("[data-next-slot]")).not.toBeNull();
 
     const controller = new AbortController();
     let done = false;
@@ -229,8 +242,104 @@ describe("DebateStage", () => {
         done = true;
       });
     });
-    await userEvent.click(screen.getByRole("button", { name: "Carry on" }));
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() => expect(done).toBe(true));
-    expect(screen.queryByRole("button", { name: "Carry on" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+    act(() => resetTurnSkip());
+  });
+
+  it("shows Next while an elf is streaming", () => {
+    renderStage({ transcript: [], activeElf: "holly", streamingText: "Hm" });
+    expect(screen.getByRole("button", { name: "Next" })).toBeVisible();
+  });
+
+  it("hides Next on a failed turn", () => {
+    renderStage({
+      transcript: [],
+      activeElf: "holly",
+      streamingText: "Hm",
+      onRetryTurn: () => {},
+    });
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+  });
+
+  it("Next mid-typing shows everything that has arrived at once", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: false }) as MediaQueryList),
+    );
+    try {
+      const { container, rerender } = renderStage({
+        transcript: [],
+        activeElf: "bolt",
+        streamingText: "Noted, gallery.",
+      });
+      const active = () => container.querySelector("[data-active-turn]");
+      expect(active()).not.toHaveTextContent("Noted, gallery.");
+      act(() => {
+        fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      });
+      expect(active()).toHaveTextContent("Noted, gallery.");
+      // Text still streaming in appears at once too.
+      rerender(
+        <DebateStage
+          gifts={ideas}
+          transcript={[]}
+          moods={MOODS}
+          activeElf="bolt"
+          streamingText="Noted, gallery. Overruled."
+        />,
+      );
+      expect(active()).toHaveTextContent("Noted, gallery. Overruled.");
+    } finally {
+      act(() => resetTurnSkip());
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("the right arrow does what Next does, but not while typing", () => {
+    render(
+      <DebateStage
+        gifts={ideas}
+        transcript={[]}
+        moods={MOODS}
+        activeElf="jinx"
+        streamingText="Boom"
+        onHeckle={() => {}}
+      />,
+    );
+    const box = screen.getByLabelText("Address the court");
+    fireEvent.keyDown(box, { key: "ArrowRight" });
+    expect(isTurnSkipped()).toBe(false);
+    fireEvent.keyDown(document.body, { key: "ArrowRight", metaKey: true });
+    expect(isTurnSkipped()).toBe(false);
+    act(() => {
+      fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    });
+    expect(isTurnSkipped()).toBe(true);
+    act(() => resetTurnSkip());
+  });
+
+  it("names the speaker's title under the stage while they have the floor", () => {
+    const { container } = renderStage({
+      transcript: [],
+      activeElf: "bolt",
+      streamingText: "Hm",
+    });
+    const line = container.querySelector("[data-speaker-title]");
+    expect(line).toHaveTextContent("BOLT, Counsel for the Useful");
+    // The screen-reader titles stay on every bench.
+    expect(screen.getByText("Counsel for the Heartfelt")).toHaveClass(
+      "sr-only",
+    );
+  });
+
+  it("leaves the title line empty when nobody has the floor", () => {
+    const { container } = renderStage();
+    expect(
+      container.querySelector("[data-speaker-title]"),
+    ).toBeEmptyDOMElement();
   });
 });

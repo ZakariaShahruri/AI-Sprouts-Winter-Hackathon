@@ -150,6 +150,8 @@ export const copy = {
     applaud: "Applaud {name}",
     cheers: "Cheers",
     carryOn: "Carry on",
+    next: "Next",
+    speakerTitle: "{name}, {title}",
     counsel: {
       bolt: "Counsel for the Useful",
       holly: "Counsel for the Heartfelt",
