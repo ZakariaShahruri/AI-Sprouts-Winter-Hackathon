@@ -1,8 +1,9 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { DebateStage } from "@/components/debate/DebateStage";
+import { waitForReading } from "@/components/debate/readingWait";
 import { waltFixture } from "@/lib/fixtures/walt";
 import type { DebateStageProps } from "@/lib/props";
 
@@ -88,14 +89,16 @@ describe("DebateStage", () => {
     );
   });
 
-  it("shows the streaming text and typing indicator for the active elf", () => {
+  it("shows the streaming text and typing indicator for the active elf", async () => {
     const { container } = renderStage({
       transcript: transcript.slice(0, 1),
       activeElf: "holly",
       streamingText: "It's not about the thing",
     });
     const active = container.querySelector("[data-active-turn]");
-    expect(active).toHaveTextContent("It's not about the thing");
+    await waitFor(() =>
+      expect(active).toHaveTextContent("It's not about the thing"),
+    );
     expect(within(active as HTMLElement).getByRole("status")).toHaveTextContent(
       "Holly is dabbing her eyes",
     );
@@ -105,7 +108,7 @@ describe("DebateStage", () => {
     );
   });
 
-  it("keeps streaming text out of the live region", () => {
+  it("keeps streaming text out of the live region", async () => {
     const { container } = renderStage({
       transcript: transcript.slice(0, 1),
       activeElf: "holly",
@@ -113,8 +116,8 @@ describe("DebateStage", () => {
     });
     const live = container.querySelector('[aria-live="polite"]');
     expect(live).not.toBeNull();
+    await waitFor(() => expect(record()).toHaveTextContent("Chunk by chunk"));
     expect(live).not.toHaveTextContent("Chunk by chunk");
-    expect(record()).toHaveTextContent("Chunk by chunk");
   });
 
   it("shows retry on a failed turn and fires onRetryTurn", async () => {
@@ -171,5 +174,45 @@ describe("DebateStage", () => {
       screen.getByRole("button", { name: "Enter into the record" }),
     );
     expect(onHeckle).toHaveBeenCalledWith("Order!");
+  });
+
+  it("types the active turn out rather than showing it at once", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: false }) as MediaQueryList),
+    );
+    try {
+      const { container } = renderStage({
+        transcript: [],
+        activeElf: "bolt",
+        streamingText: "Noted, gallery.",
+      });
+      const active = container.querySelector("[data-active-turn]");
+      expect(active).not.toHaveTextContent("Noted, gallery.");
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(active).toHaveTextContent("Noted, gallery.");
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("offers Carry on only while the debate waits, and ends the wait", async () => {
+    renderStage();
+    expect(screen.queryByRole("button", { name: "Carry on" })).toBeNull();
+
+    const controller = new AbortController();
+    let done = false;
+    act(() => {
+      void waitForReading(60_000, controller.signal).then(() => {
+        done = true;
+      });
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Carry on" }));
+    await waitFor(() => expect(done).toBe(true));
+    expect(screen.queryByRole("button", { name: "Carry on" })).toBeNull();
   });
 });

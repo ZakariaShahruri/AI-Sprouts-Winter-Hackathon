@@ -3,14 +3,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { prefersReducedMotion } from "@/components/verdict/motion";
-import { REVEAL_SCHEDULE, REVEAL_STEP } from "@/components/verdict/revealSteps";
+import { REVEAL_STEP, type RevealBeat } from "@/components/verdict/revealSteps";
+import { PACING } from "@/lib/pacing";
 import { playGavel } from "@/lib/sound";
+import { isReadAloudOn, whenSpeechIdle } from "@/lib/voices";
 
 /**
- * Steps through the reveal on timers and calls onDone once at the end.
- * Reduced motion jumps straight to the end; skip() does the same on demand.
+ * Steps through the reveal's beats one after another and calls onDone once
+ * at the end. A beat marked waitForVoice also waits for read aloud to go
+ * quiet (capped). Reduced motion jumps straight to the end; skip() does the
+ * same on demand. The plan is read once, on mount.
  */
-export function useRevealSequence(onDone?: () => void) {
+export function useRevealSequence(
+  plan: readonly RevealBeat[],
+  onDone?: () => void,
+) {
+  const planRef = useRef(plan);
   const [step, setStep] = useState<number>(REVEAL_STEP.strike);
   const timers = useRef<number[]>([]);
   const onDoneRef = useRef(onDone);
@@ -20,9 +28,13 @@ export function useRevealSequence(onDone?: () => void) {
     onDoneRef.current = onDone;
   }, [onDone]);
 
+  const stopVoiceWait = useRef<AbortController | null>(null);
+
   const clearTimers = useCallback(() => {
     for (const timer of timers.current) window.clearTimeout(timer);
     timers.current = [];
+    stopVoiceWait.current?.abort();
+    stopVoiceWait.current = null;
   }, []);
 
   const finish = useCallback(() => {
@@ -39,18 +51,42 @@ export function useRevealSequence(onDone?: () => void) {
 
   useEffect(() => {
     if (finished.current) return;
-    const plan = prefersReducedMotion()
-      ? [[0, REVEAL_STEP.done] as const]
-      : REVEAL_SCHEDULE;
-    timers.current = [
-      window.setTimeout(playGavel, 0),
-      ...plan.map(([at, next]) =>
-        window.setTimeout(() => {
-          if (next === REVEAL_STEP.done) finish();
-          else setStep((current) => Math.max(current, next));
-        }, at),
-      ),
-    ];
+    const later = (ms: number, run: () => void) => {
+      timers.current.push(window.setTimeout(run, ms));
+    };
+    later(0, playGavel);
+    if (prefersReducedMotion()) {
+      later(0, finish);
+      return clearTimers;
+    }
+
+    const beats = planRef.current;
+    const show = (index: number) => {
+      const beat = beats[index];
+      if (!beat) return;
+      if (beat.step >= REVEAL_STEP.done) finish();
+      else setStep((current) => Math.max(current, beat.step));
+      queue(index + 1);
+    };
+    const queue = (index: number) => {
+      const beat = beats[index];
+      if (!beat) return;
+      later(beat.afterMs, () => {
+        if (!beat.waitForVoice || !isReadAloudOn()) {
+          show(index);
+          return;
+        }
+        const stop = new AbortController();
+        stopVoiceWait.current = stop;
+        later(PACING.maxVoiceWaitMs, () => stop.abort());
+        void whenSpeechIdle(stop.signal).then(() => {
+          if (stopVoiceWait.current !== stop) return;
+          stopVoiceWait.current = null;
+          show(index);
+        });
+      });
+    };
+    queue(0);
     return clearTimers;
   }, [clearTimers, finish]);
 

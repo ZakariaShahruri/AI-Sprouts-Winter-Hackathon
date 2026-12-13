@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef } from "react";
+import { useId, useMemo, useRef } from "react";
 
 import { Avatar } from "@/components/avatar/Avatar";
 import { plateStyle } from "@/components/debate/elfStyles";
@@ -9,7 +9,11 @@ import { GiftTag } from "@/components/verdict/GiftTag";
 import { judgmentCopy } from "@/components/verdict/judgmentCopy";
 import { revealCopy } from "@/components/verdict/revealCopy";
 import { revealProps } from "@/components/verdict/revealProps";
-import { REVEAL_STEP, rulingsShown } from "@/components/verdict/revealSteps";
+import {
+  REVEAL_STEP,
+  revealPlan,
+  rulingsShown,
+} from "@/components/verdict/revealSteps";
 import { Rulings } from "@/components/verdict/Rulings";
 import { useRevealSequence } from "@/components/verdict/useRevealSequence";
 import { copy } from "@/lib/copy";
@@ -18,7 +22,8 @@ import type { SantaRevealProps } from "@/lib/props";
 /**
  * Santa's judgment, revealed as a show: the gavel strikes, Santa beams, the
  * order is stamped, the gift is named, each counsel is ruled on, and the tag
- * and card follow. Skip or reduced motion goes straight to the end.
+ * and card follow, each held long enough to read. Skip or reduced motion
+ * goes straight to the end.
  */
 export function SantaReveal({
   verdict,
@@ -28,7 +33,11 @@ export function SantaReveal({
 }: SantaRevealProps) {
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const { step, done, skip } = useRevealSequence(onDone);
+  const plan = useMemo(
+    () => revealPlan(verdict, pick.name),
+    [verdict, pick.name],
+  );
+  const { step, done, skip } = useRevealSequence(plan, onDone);
   const striking = step === REVEAL_STEP.strike;
   const at = (beat: number) => step >= beat;
 

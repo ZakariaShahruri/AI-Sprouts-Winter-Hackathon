@@ -13,7 +13,7 @@ import {
   type WorkshopState,
 } from "@/lib/workshop-machine";
 
-import { useDebate, type WorkshopStore } from "./useDebate";
+import { useDebate, type AfterTurn, type WorkshopStore } from "./useDebate";
 
 const walt = getPreset("walt").recipient;
 const fixture = FIXTURES.walt;
@@ -164,5 +164,70 @@ describe("useDebate", () => {
 
     expect(dispatched).toHaveLength(count);
     expect(source.getVerdict).not.toHaveBeenCalled();
+  });
+
+  describe("pacing", () => {
+    /** An afterTurn the test releases by hand, one turn at a time. */
+    function heldTurns() {
+      const waits: { text: string; release: () => void }[] = [];
+      const afterTurn: AfterTurn = ({ text }, signal) =>
+        new Promise<void>((resolve) => {
+          waits.push({ text, release: resolve });
+          signal.addEventListener("abort", () => resolve(), { once: true });
+        });
+      return { waits, afterTurn };
+    }
+
+    it("starts the next turn only once the last one has landed", async () => {
+      const { store, getState } = testStore(createFixtureSource());
+      const { waits, afterTurn } = heldTurns();
+      const { result } = renderHook(() => useDebate(store, { afterTurn }));
+
+      act(() => result.current.startDebate());
+      await waitFor(() => expect(waits).toHaveLength(1));
+      expect(getState().transcript).toHaveLength(1);
+      const [first] = getState().transcript;
+      expect(first?.kind === "elf" && first.text).toBe(waits[0]?.text);
+      expect(getState().turn?.status).not.toBe("streaming");
+
+      act(() => waits[0]?.release());
+      await waitFor(() => expect(waits).toHaveLength(2));
+      expect(getState().transcript).toHaveLength(2);
+    });
+
+    it("keeps Santa waiting until the last turn has landed", async () => {
+      const source = createFixtureSource();
+      const getVerdict = vi.spyOn(source, "getVerdict");
+      const { store, getState } = testStore(source);
+      const { waits, afterTurn } = heldTurns();
+      const { result } = renderHook(() => useDebate(store, { afterTurn }));
+
+      act(() => result.current.startDebate());
+      for (let turn = 1; turn <= 6; turn += 1) {
+        await waitFor(() => expect(waits).toHaveLength(turn));
+        if (turn < 6) act(() => waits[turn - 1]?.release());
+      }
+      expect(getState().phase).toBe("debating");
+      expect(getVerdict).not.toHaveBeenCalled();
+
+      act(() => waits[5]?.release());
+      await waitFor(() => expect(getState().phase).toBe("verdict"));
+    });
+
+    it("stops at once when the session is aborted mid-wait", async () => {
+      const { store, controller, dispatched } = testStore(
+        createFixtureSource(),
+      );
+      const { waits, afterTurn } = heldTurns();
+      const { result } = renderHook(() => useDebate(store, { afterTurn }));
+
+      act(() => result.current.startDebate());
+      await waitFor(() => expect(waits).toHaveLength(1));
+      const count = dispatched.length;
+      act(() => controller.abort());
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(dispatched).toHaveLength(count);
+      expect(waits).toHaveLength(1);
+    });
   });
 });

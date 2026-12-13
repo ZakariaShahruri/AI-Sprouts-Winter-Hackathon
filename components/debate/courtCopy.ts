@@ -16,6 +16,7 @@ export const courtCopy = {
   applaudGroup: "Applaud counsel",
   applaud: (name: string) => `Applaud ${name}`,
   cheers: "Cheers",
+  carryOn: "Carry on",
   counsel: {
     bolt: "Counsel for the Useful",
     holly: "Counsel for the Heartfelt",
