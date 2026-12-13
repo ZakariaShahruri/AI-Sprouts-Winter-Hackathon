@@ -14,7 +14,7 @@ import {
 } from "@/lib/sketch/prompt";
 import { sanitizeSketch } from "@/lib/sketch/sanitize";
 
-const limiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
+const limiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 const MOCK_KEY = "sketch";
 
 function fail(code: string, message: string, status: number): Response {
