@@ -1,0 +1,188 @@
+"use client";
+
+import { useCallback, useMemo, useRef } from "react";
+
+import type { DataSource } from "@/lib/data-source/types";
+import type { ElfId } from "@/lib/schemas";
+import { createElfStreamSplitter } from "@/lib/stream";
+import {
+  canHeckle,
+  canStartTurn,
+  debateFinished,
+  elfTurnRequest,
+  previousChampion,
+  santaRequest,
+  type WorkshopAction,
+  type WorkshopState,
+} from "@/lib/workshop-machine";
+
+/**
+ * Runs the debate: six elf turns in order, then Santa's verdict. The state
+ * lives in useWorkshop; this hook only drives it through the store.
+ */
+
+/** How the hooks read and change the shared workshop state. */
+export type WorkshopStore = {
+  getState: () => WorkshopState;
+  dispatch: (action: WorkshopAction) => void;
+  getSource: () => DataSource;
+  /** The signal for the current session. Aborted on reset and unmount. */
+  getSignal: () => AbortSignal;
+};
+
+export type DebateControls = {
+  startDebate: () => void;
+  /** Re-runs a failed turn. The rest of the debate is kept. */
+  retryTurn: () => void;
+  /** Gives up on a failed turn and carries on without it. */
+  skipTurn: () => void;
+  /** Asks Santa again after a failed verdict. */
+  retryVerdict: () => void;
+  /** Queues a heckle for the next turn. False if it wasn't accepted. */
+  heckle: (text: string) => boolean;
+  cheer: (elf: ElfId) => void;
+};
+
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Something went wrong";
+}
+
+export function useDebate(store: WorkshopStore): DebateControls {
+  // The session signal whose debate loop is running, so a loop never runs twice.
+  const runningFor = useRef<AbortSignal | null>(null);
+
+  const send = useCallback(
+    (signal: AbortSignal, action: WorkshopAction) => {
+      if (!signal.aborted) store.dispatch(action);
+    },
+    [store],
+  );
+
+  const runTurn = useCallback(
+    async (signal: AbortSignal) => {
+      send(signal, { type: "turn-started" });
+      const state = store.getState();
+      const request = elfTurnRequest(state);
+      if (signal.aborted || !request || state.turn?.status !== "streaming") {
+        return;
+      }
+
+      const { elf } = request;
+      const splitter = createElfStreamSplitter({
+        elf,
+        gifts: request.gifts,
+        previousChampionId: previousChampion(state, elf),
+      });
+      try {
+        let shown = "";
+        for await (const chunk of store
+          .getSource()
+          .streamElfTurn(request, signal)) {
+          if (signal.aborted) return;
+          const text = splitter.push(chunk);
+          if (text !== shown) {
+            shown = text;
+            send(signal, { type: "turn-progress", text });
+          }
+        }
+        const { text, meta } = splitter.finish();
+        if (!text) throw new Error("The elf had nothing to say");
+        send(signal, {
+          type: "turn-completed",
+          entry: { kind: "elf", elf, text, ...meta },
+        });
+      } catch (error) {
+        send(signal, { type: "turn-failed", message: errorMessage(error) });
+      }
+    },
+    [send, store],
+  );
+
+  const judge = useCallback(
+    async (signal: AbortSignal) => {
+      const request = santaRequest(store.getState());
+      if (!request) return;
+      try {
+        const { verdict } = await store.getSource().getVerdict(request, signal);
+        send(signal, { type: "verdict-loaded", verdict });
+      } catch (error) {
+        send(signal, { type: "verdict-failed", message: errorMessage(error) });
+      }
+    },
+    [send, store],
+  );
+
+  /** Runs turns until the debate ends, a turn fails, or the session stops. */
+  const run = useCallback(
+    async ({ retrying = false } = {}) => {
+      const signal = store.getSignal();
+      if (runningFor.current === signal) return;
+      runningFor.current = signal;
+      let allowFailed = retrying;
+      try {
+        while (!signal.aborted) {
+          const state = store.getState();
+          if (state.phase === "judging") {
+            await judge(signal);
+            return;
+          }
+          if (debateFinished(state)) {
+            send(signal, { type: "judging-started" });
+            continue;
+          }
+          if (state.turn?.status === "failed" && !allowFailed) return;
+          if (!canStartTurn(state)) return;
+          allowFailed = false;
+          await runTurn(signal);
+        }
+      } finally {
+        if (runningFor.current === signal) runningFor.current = null;
+      }
+    },
+    [judge, runTurn, send, store],
+  );
+
+  const startDebate = useCallback(() => {
+    if (store.getState().phase !== "ideas-ready") return;
+    store.dispatch({ type: "debate-started" });
+    void run();
+  }, [run, store]);
+
+  const retryTurn = useCallback(() => {
+    if (store.getState().turn?.status !== "failed") return;
+    void run({ retrying: true });
+  }, [run, store]);
+
+  const skipTurn = useCallback(() => {
+    if (store.getState().turn?.status !== "failed") return;
+    store.dispatch({ type: "turn-skipped" });
+    void run();
+  }, [run, store]);
+
+  const retryVerdict = useCallback(() => {
+    const { phase, error } = store.getState();
+    if (phase !== "error" || error?.step !== "verdict") return;
+    store.dispatch({ type: "judging-started" });
+    void run();
+  }, [run, store]);
+
+  const heckle = useCallback(
+    (text: string) => {
+      const before = store.getState();
+      if (!canHeckle(before)) return false;
+      store.dispatch({ type: "heckled", text });
+      return store.getState() !== before;
+    },
+    [store],
+  );
+
+  const cheer = useCallback(
+    (elf: ElfId) => store.dispatch({ type: "cheered", elf }),
+    [store],
+  );
+
+  return useMemo(
+    () => ({ startDebate, retryTurn, skipTurn, retryVerdict, heckle, cheer }),
+    [startDebate, retryTurn, skipTurn, retryVerdict, heckle, cheer],
+  );
+}
