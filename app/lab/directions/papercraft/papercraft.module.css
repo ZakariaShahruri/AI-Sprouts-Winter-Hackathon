@@ -1,0 +1,911 @@
+/* Storybook papercraft. Everything is cut or torn paper on a cream page. */
+
+.page {
+  --cream: #f4ead5;
+  --snow: #fffbf2;
+  --kraft: #c9a577;
+  --ink: #2b2118;
+  --ink-soft: #5e4c3c;
+  --bolt: #2f6b4f;
+  --holly: #a8323e;
+  --jinx: #6a3d9a;
+  --santa: #b5262f;
+  --gold: #c99a2e;
+  --lift: drop-shadow(0 2px 0 rgb(43 33 24 / 0.16))
+    drop-shadow(0 8px 12px rgb(43 33 24 / 0.12));
+  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .24 0 0 0 0 .14 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  min-height: 100vh;
+  padding: 40px 16px 64px;
+  background-color: var(--cream);
+  background-image: var(--fibre);
+  color: var(--ink);
+  font-family: var(--pc-body), Georgia, serif;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.page > * {
+  max-width: 1180px;
+  margin-inline: auto;
+}
+
+.page p,
+.page li {
+  text-wrap: pretty;
+}
+
+/* Cover */
+
+.cover {
+  text-align: center;
+  padding-block: 24px 40px;
+}
+
+.eyebrow {
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.title {
+  font-family: var(--pc-display), cursive;
+  font-size: clamp(3.25rem, 2rem + 5vw, 6rem);
+  line-height: 1;
+  color: var(--santa);
+  text-wrap: balance;
+  text-shadow:
+    3px 3px 0 var(--snow),
+    5px 5px 0 rgb(43 33 24 / 0.18);
+}
+
+.subtitle {
+  font-family: var(--pc-display), cursive;
+  font-size: 1.75rem;
+  color: var(--bolt);
+}
+
+/* Shared headings */
+
+.sectionTitle {
+  font-family: var(--pc-display), cursive;
+  font-size: clamp(2.25rem, 1.6rem + 2vw, 2.75rem);
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.sectionLede {
+  margin-top: 4px;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.kicker,
+.cardLabel {
+  font-family: var(--pc-display), cursive;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  color: var(--santa);
+}
+
+.note {
+  margin-top: 12px;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+/* Pitch */
+
+.pitch {
+  max-width: 760px;
+  padding: 32px 0 56px;
+}
+
+.pitchText {
+  margin-top: 8px;
+  font-size: 1.25rem;
+  line-height: 1.65;
+}
+
+.pitchText::first-letter {
+  float: left;
+  margin: 6px 10px 0 0;
+  padding: 2px 10px;
+  font-family: var(--pc-display), cursive;
+  font-size: 4.25rem;
+  line-height: 0.9;
+  color: var(--snow);
+  background: var(--holly);
+}
+
+/* Tokens */
+
+.tokens {
+  padding-bottom: 72px;
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 32px 24px;
+  margin-top: 32px;
+}
+
+.swatch {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  filter: var(--lift);
+}
+
+.swatchChip {
+  display: block;
+  height: 96px;
+  margin-bottom: 8px;
+}
+
+.tape {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  z-index: 1;
+  width: 64px;
+  height: 20px;
+  translate: -50% 0;
+  rotate: -4deg;
+  background: rgb(201 165 119 / 0.65);
+}
+
+.swatchName {
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.swatchHex {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.swatchUse {
+  font-size: 0.9375rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.typeSheet {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-top: 48px;
+  filter: var(--lift);
+}
+
+.typeCard {
+  padding: 28px 24px;
+  background: var(--snow);
+}
+
+.specimenXl,
+.specimenL,
+.specimenM {
+  font-family: var(--pc-display), cursive;
+  line-height: 1.05;
+}
+
+.specimenXl {
+  font-size: 3rem;
+  color: var(--santa);
+}
+
+.specimenL {
+  font-size: clamp(2rem, 1.6rem + 1vw, 2.75rem);
+  color: var(--bolt);
+}
+
+.specimenM {
+  font-size: 1.75rem;
+  color: var(--jinx);
+}
+
+.specimenBody {
+  margin-top: 8px;
+  font-size: 1.125rem;
+}
+
+.specimenSmall {
+  margin-top: 8px;
+  font-size: 0.9375rem;
+}
+
+.spaceRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.spaceRow span {
+  display: block;
+  background: var(--kraft);
+}
+
+/* Debate: a toy theatre with notes pinned on a line */
+
+.debate {
+  padding-bottom: 72px;
+}
+
+.theatre {
+  position: relative;
+  margin-top: 24px;
+  padding: 72px 40px 0;
+  background-color: #e9dcc0;
+  background-image: var(--fibre);
+  border: 14px solid var(--holly);
+  border-bottom: 0;
+}
+
+.curtain {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 44px;
+  background: radial-gradient(
+      circle at 50% 0,
+      var(--holly) 0 22px,
+      transparent 23px
+    )
+    0 0 / 48px 44px repeat-x;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 48px 28px;
+  padding-top: 8px;
+  background:
+    linear-gradient(var(--ink-soft), var(--ink-soft)) 0 18px / 100% 2px
+      no-repeat,
+    linear-gradient(var(--ink-soft), var(--ink-soft)) 0 calc(50% + 28px) / 100%
+      2px no-repeat;
+}
+
+.noteItem,
+.heckleNote {
+  position: relative;
+  padding-top: 18px;
+  filter: var(--lift);
+}
+
+.noteItem:nth-child(odd) {
+  rotate: -1deg;
+}
+
+.noteItem:nth-child(even) {
+  rotate: 1.2deg;
+}
+
+.pin {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  z-index: 1;
+  width: 12px;
+  height: 30px;
+  translate: -50% 0;
+  background: var(--kraft);
+  box-shadow: inset 0 -12px 0 #b38d5f;
+}
+
+.scrap {
+  padding: 24px 22px 26px;
+  background: var(--snow);
+}
+
+.scrapHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.scrapName {
+  font-family: var(--pc-display), cursive;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.scrapMood {
+  font-size: 0.9375rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.scrapText {
+  margin-top: 8px;
+}
+
+.heckleNote {
+  rotate: -3deg;
+}
+
+.heckleScrap {
+  padding: 22px;
+  background: var(--gold);
+}
+
+.heckleLabel {
+  font-size: 0.9375rem;
+  font-style: italic;
+}
+
+.heckleText {
+  font-family: var(--pc-display), cursive;
+  font-size: 1.75rem;
+  line-height: 1.15;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-top: 48px;
+  text-align: center;
+}
+
+.puppetSlot {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.puppet {
+  width: 176px;
+  height: auto;
+  filter: var(--lift);
+}
+
+.puppetName {
+  font-family: var(--pc-display), cursive;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.cheers {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tally {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.tallyGroup,
+.tallyGate {
+  position: relative;
+  display: inline-flex;
+  gap: 3px;
+}
+
+.tallyBar {
+  display: block;
+  width: 3px;
+  height: 20px;
+  background: var(--ink);
+  border-radius: 2px;
+}
+
+.tallyGate::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: -3px;
+  width: calc(100% + 6px);
+  height: 3px;
+  background: var(--santa);
+  rotate: -22deg;
+}
+
+.cheerButton {
+  margin-bottom: 16px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--ink);
+  background: var(--snow);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+  transition: rotate 120ms ease;
+}
+
+.cheerButton:hover {
+  rotate: -2deg;
+}
+
+.stageFloor {
+  height: 28px;
+  margin-inline: -40px;
+  background: var(--kraft);
+  background-image: var(--fibre);
+}
+
+.heckleForm {
+  margin-top: 24px;
+  padding: 24px;
+  background: var(--snow);
+  filter: var(--lift);
+}
+
+.heckleFormLabel {
+  display: block;
+  font-family: var(--pc-display), cursive;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.heckleRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.heckleInput,
+.lineInput {
+  flex: 1 1 240px;
+  min-width: 0;
+  padding: 6px 2px;
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px dashed var(--ink-soft);
+}
+
+.heckleInput::placeholder {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.heckleInput:focus-visible,
+.lineInput:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.paperButton,
+.paperButtonLarge {
+  padding: 10px 20px;
+  font-family: var(--pc-display), cursive;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--snow);
+  background: var(--santa);
+  border: 0;
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+  transition: translate 120ms ease;
+}
+
+.paperButton:hover,
+.paperButtonLarge:hover {
+  translate: -1px -1px;
+}
+
+.paperButtonLarge {
+  margin-top: 28px;
+  padding: 14px 28px;
+  font-size: 2rem;
+}
+
+/* Verdict: an open picture book */
+
+.verdict {
+  padding-bottom: 72px;
+}
+
+.book {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 24px;
+  background: var(--snow);
+  background-image: var(--fibre);
+  filter: var(--lift);
+}
+
+.bookPage {
+  padding: 40px 44px;
+}
+
+.bookPage:first-child {
+  box-shadow: inset -24px 0 24px -24px rgb(43 33 24 / 0.35);
+}
+
+.bookPage:last-child {
+  box-shadow: inset 24px 0 24px -24px rgb(43 33 24 / 0.35);
+}
+
+.santa {
+  float: right;
+  width: 96px;
+  height: auto;
+  margin: -12px 0 8px 16px;
+  filter: var(--lift);
+}
+
+.opening {
+  font-family: var(--pc-display), cursive;
+  font-size: 2rem;
+  line-height: 1.15;
+  color: var(--santa);
+  margin-bottom: 20px;
+}
+
+.rulings {
+  display: grid;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.rulings li {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.rulingName {
+  font-family: var(--pc-display), cursive;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.crowd {
+  margin-top: 24px;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.pick {
+  font-family: var(--pc-display), cursive;
+  font-size: clamp(2.5rem, 1.8rem + 2vw, 3.25rem);
+  line-height: 1;
+  color: var(--bolt);
+}
+
+.reason {
+  margin-top: 12px;
+}
+
+.tagWrap {
+  position: relative;
+  margin: 32px 0 32px 40px;
+}
+
+.string {
+  position: absolute;
+  top: -24px;
+  left: -44px;
+  width: 96px;
+}
+
+.tag {
+  position: relative;
+  max-width: 380px;
+  padding: 26px 26px 22px 64px;
+  background: var(--kraft);
+  background-image: var(--fibre);
+  clip-path: polygon(36px 0, 100% 0, 100% 100%, 36px 100%, 0 50%);
+  rotate: -2deg;
+}
+
+.tagHole {
+  position: absolute;
+  top: 50%;
+  left: 18px;
+  width: 14px;
+  height: 14px;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: var(--cream);
+  box-shadow: 0 0 0 3px var(--gold);
+}
+
+.tagTo,
+.tagFrom {
+  font-family: var(--pc-display), cursive;
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+.poem {
+  margin: 10px 0;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.tagFrom {
+  text-align: right;
+  color: var(--santa);
+}
+
+.recipeCard {
+  display: grid;
+  gap: 0;
+  padding: 0 20px 8px;
+  background: var(--snow);
+  border-top: 6px solid var(--santa);
+  background-image: repeating-linear-gradient(
+    transparent 0 31px,
+    rgb(94 76 60 / 0.22) 31px 32px
+  );
+  box-shadow: 0 2px 0 rgb(43 33 24 / 0.16);
+}
+
+.recipeCard div {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  gap: 12px;
+  padding-top: 10px;
+}
+
+.recipeCard dt {
+  font-weight: 700;
+}
+
+/* Intake */
+
+.intake {
+  padding-bottom: 48px;
+}
+
+.intakeLayout {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 40px;
+  margin-top: 24px;
+  align-items: start;
+}
+
+.bookplate {
+  display: grid;
+  gap: 6px;
+  padding: 36px 40px 40px;
+  background: var(--snow);
+  filter: var(--lift);
+}
+
+.bookplateHead {
+  font-family: var(--pc-display), cursive;
+  font-size: 2rem;
+  color: var(--holly);
+}
+
+.fieldLabel {
+  margin-top: 16px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.tabs,
+.stickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.tab input {
+  position: absolute;
+  opacity: 0;
+}
+
+.tab span {
+  display: inline-block;
+  padding: 6px 16px;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+  cursor: pointer;
+}
+
+.tab input:checked + span {
+  color: var(--snow);
+  background: var(--bolt);
+  border-color: var(--bolt);
+}
+
+.tab input:focus-visible + span {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.sticker,
+.stickerAdd {
+  padding: 6px 16px;
+  font: inherit;
+  color: var(--snow);
+  background: var(--jinx);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
+}
+
+.stickerAdd {
+  color: var(--ink);
+  background: transparent;
+  border: 2px dashed var(--ink-soft);
+  box-shadow: none;
+}
+
+.bookmarks {
+  display: grid;
+  gap: 16px;
+}
+
+.bookmark {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding: 16px 40px 16px 22px;
+  font: inherit;
+  text-align: left;
+  color: var(--snow);
+  border: 0;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 50%, 100% 100%, 0 100%);
+  cursor: pointer;
+  transition: translate 120ms ease;
+}
+
+.bookmark:hover {
+  translate: 6px 0;
+}
+
+.bookmark[data-ribbon="0"] {
+  background: var(--bolt);
+}
+
+.bookmark[data-ribbon="1"] {
+  background: var(--holly);
+}
+
+.bookmark[data-ribbon="2"] {
+  background: var(--jinx);
+}
+
+.bookmarkName {
+  font-family: var(--pc-display), cursive;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.bookmarkHint {
+  font-size: 0.9375rem;
+  font-style: italic;
+}
+
+.footer {
+  padding-top: 24px;
+  font-size: 0.9375rem;
+  font-style: italic;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.page button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* Small screens */
+
+@media (max-width: 900px) {
+  .typeSheet,
+  .book,
+  .intakeLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .line {
+    grid-template-columns: 1fr;
+    background: none;
+  }
+
+  .bookPage:first-child,
+  .bookPage:last-child {
+    box-shadow: none;
+  }
+
+  .bookPage + .bookPage {
+    border-top: 2px dashed var(--kraft);
+  }
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding-top: 24px;
+  }
+
+  .swatches {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 16px;
+  }
+
+  .theatre {
+    padding: 64px 16px 0;
+    border-width: 8px;
+  }
+
+  .stage {
+    gap: 8px;
+  }
+
+  .puppet {
+    width: 84px;
+  }
+
+  .puppetName {
+    font-size: 1.5rem;
+  }
+
+  .cheers {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .tally {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .cheerButton {
+    padding: 4px 8px;
+  }
+
+  .stageFloor {
+    margin-inline: -16px;
+  }
+
+  .bookPage,
+  .bookplate {
+    padding: 28px 20px;
+  }
+
+  .tagWrap {
+    margin-left: 16px;
+  }
+
+  .string {
+    display: none;
+  }
+
+  .tag {
+    padding-left: 52px;
+  }
+
+  .recipeCard div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .rulings li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page * {
+    transition: none !important;
+  }
+}
