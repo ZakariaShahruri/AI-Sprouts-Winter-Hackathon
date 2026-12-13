@@ -178,3 +178,23 @@ describe("buildElfPrompt", () => {
     expect(user).toContain("Notes from the gift giver: Loves owls.");
   });
 });
+
+describe("rivalry context", () => {
+  it("adds the scoreboard when wins exist", () => {
+    const { user } = buildElfPrompt({
+      ...request("bolt", 1),
+      rivalry: { bolt: 3, holly: 5, jinx: 1 },
+    });
+    expect(user).toContain("Bolt 3, Holly 5, Jinx 1");
+    expect(user).toContain("once");
+  });
+
+  it("leaves it out when absent or all zero", () => {
+    expect(buildElfPrompt(request("bolt", 1)).user).not.toContain("scoreboard");
+    const zero = {
+      ...request("bolt", 1),
+      rivalry: { bolt: 0, holly: 0, jinx: 0 },
+    };
+    expect(buildElfPrompt(zero).user).not.toContain("scoreboard");
+  });
+});

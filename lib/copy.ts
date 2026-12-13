@@ -170,6 +170,9 @@ export const copy = {
     empty: "Nobody on the Nice List yet. Save a verdict to start it.",
     remove: "Remove",
   },
+  rivalry: {
+    label: "Wins this season:",
+  },
   sound: {
     mute: "Mute the elves",
     unmute: "Let the elves speak",

@@ -81,6 +81,17 @@ describe("POST /api/elf", () => {
     expect(received).toEqual(chunks);
   });
 
+  it("accepts the optional rivalry counts and rejects bad ones", async () => {
+    mockedStream.mockReturnValue(fromChunks(["hi"]));
+    const ok = await post({ ...body, rivalry: { bolt: 1, holly: 0, jinx: 2 } });
+    expect(ok.status).toBe(200);
+    const bad = await post({
+      ...body,
+      rivalry: { bolt: -1, holly: 0, jinx: 2 },
+    });
+    expect(bad.status).toBe(400);
+  });
+
   it("calls the model as this elf with its prompt and mock key", async () => {
     mockedStream.mockReturnValue(fromChunks(["Hi"]));
     await post(body);

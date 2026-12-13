@@ -11,6 +11,7 @@ describe("flags", () => {
         "familyMode",
         "interview",
         "liveGallery",
+        "rivalry",
         "shareLink",
         "sketch",
         "sound",
@@ -18,9 +19,10 @@ describe("flags", () => {
     );
   });
 
-  it("turns everything off by default", () => {
+  it("turns everything off except finished features", () => {
+    const finished = new Set(["rivalry", "sketch"]);
     for (const [name, value] of Object.entries(flags)) {
-      if (name !== "sketch") expect(value).toBe(false);
+      expect(value).toBe(finished.has(name));
     }
   });
 
