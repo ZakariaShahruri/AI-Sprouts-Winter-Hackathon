@@ -16,6 +16,11 @@ import { SantaDeliberation } from "@/components/judging/SantaDeliberation";
 import { useReplayGallery } from "@/hooks/useReplayGallery";
 import { SantaReveal } from "@/components/verdict/SantaReveal";
 import { SoundToggle } from "@/components/verdict/SoundToggle";
+import {
+  ReadAloudToggle,
+  useReadAloudOn,
+} from "@/components/workshop/ReadAloudToggle";
+import { useReadAloud } from "@/hooks/useReadAloud";
 import { PresetChips } from "@/components/workshop/PresetChips";
 import { RecipientForm } from "@/components/workshop/RecipientForm";
 import { useWorkshop } from "@/hooks/useWorkshop";
@@ -147,6 +152,15 @@ export function Workshop() {
   const { phase, error, state } = workshop;
   useReplayGallery(replay, state, workshop.cheer);
 
+  // Read aloud: elf turns as they finish, Santa's reason once revealed.
+  const [revealedReason, setRevealedReason] = useState<string>();
+  const verdictReason = workshop.santaRevealProps?.verdict.reason;
+  useReadAloud({
+    enabled: useReadAloudOn(),
+    transcript: state.transcript,
+    verdictReason: revealedReason === verdictReason ? verdictReason : undefined,
+  });
+
   // The form remounts with a preset's details when one is picked.
   const [formSeed, setFormSeed] = useState<{ key: string; value?: Recipient }>({
     key: "blank",
@@ -213,7 +227,10 @@ export function Workshop() {
     <main className="surface-wood min-h-screen px-4 pb-24 sm:px-6">
       <div className="mx-auto max-w-6xl">
         <header className="grid gap-3 py-14 text-center">
-          <SoundToggle className="justify-self-end" />
+          <div className="flex flex-wrap justify-end gap-3">
+            <ReadAloudToggle />
+            <SoundToggle />
+          </div>
           <p className="caps text-brass-bright">
             The High Court of the North Pole Workshop
           </p>
@@ -328,7 +345,10 @@ export function Workshop() {
 
         {workshop.santaRevealProps ? (
           <Section id="judgment" label="The judgment">
-            <SantaReveal {...workshop.santaRevealProps} />
+            <SantaReveal
+              {...workshop.santaRevealProps}
+              onDone={() => setRevealedReason(verdictReason)}
+            />
             <div className="flex flex-wrap gap-4">
               <button
                 type="button"
