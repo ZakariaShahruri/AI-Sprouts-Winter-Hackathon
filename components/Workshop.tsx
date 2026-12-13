@@ -13,9 +13,11 @@ import { DebateStage } from "@/components/debate/DebateStage";
 import { IdeaCards } from "@/components/ideas/IdeaCards";
 import { IdeaCardsSkeleton } from "@/components/ideas/IdeaCardsSkeleton";
 import { SantaDeliberation } from "@/components/judging/SantaDeliberation";
+import { NiceListPanel } from "@/components/list/NiceListPanel";
 import { useReplayGallery } from "@/hooks/useReplayGallery";
 import { GiftTagDownload } from "@/components/verdict/GiftTagDownload";
 import { judgmentCopy } from "@/components/verdict/judgmentCopy";
+import { SaveToNiceList } from "@/components/verdict/SaveToNiceList";
 import { SantaReveal } from "@/components/verdict/SantaReveal";
 import { SoundToggle } from "@/components/verdict/SoundToggle";
 import {
@@ -369,6 +371,13 @@ export function Workshop() {
                   }}
                 />
               ) : null}
+              {verdictReason && revealedReason === verdictReason ? (
+                <SaveToNiceList
+                  className={QUIET_BUTTON}
+                  recipientName={workshop.santaRevealProps.recipient.name}
+                  gift={workshop.santaRevealProps.pick}
+                />
+              ) : null}
               <button
                 type="button"
                 className={BUTTON}
@@ -390,6 +399,7 @@ export function Workshop() {
             </div>
           </Section>
         ) : null}
+        <NiceListPanel />
       </div>
     </main>
   );
