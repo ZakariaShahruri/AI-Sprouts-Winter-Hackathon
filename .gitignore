@@ -51,3 +51,4 @@ Thumbs.db
 
 # local scratch files
 tmp/
+.env*

@@ -166,7 +166,7 @@ export function Workshop() {
   const { phase, error, state } = workshop;
   useReplayGallery(replay, state, workshop.cheer);
   const galleryUrl = useLiveGallery({
-    enabled: !replay,
+    enabled: true,
     state,
     heckle: workshop.heckle,
     cheer: workshop.cheer,
