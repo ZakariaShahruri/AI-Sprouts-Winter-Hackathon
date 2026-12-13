@@ -99,6 +99,7 @@ describe("POST /api/santa", () => {
 
     expect(verdict.pickGiftId).toBe("walt-journal");
     expect(verdict.reason).toBe(modelOutput.reason);
+    expect(console.warn).toHaveBeenCalledWith("santa verdict came from: retry");
     const retry = mockedCall.mock.calls[1]![1].messages;
     expect(retry).toHaveLength(2);
     expect(retry[1]!.content).toContain("over the $30 budget");
@@ -112,7 +113,7 @@ describe("POST /api/santa", () => {
     expect(verdict.pickGiftId).toBe("walt-journal");
     expect(verdict.reason).toContain("Ho ho ho");
     expect(console.warn).toHaveBeenCalledWith(
-      "santa used the fallback verdict",
+      "santa verdict came from: fallback",
     );
   });
 

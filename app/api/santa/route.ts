@@ -83,7 +83,7 @@ export async function POST(request: Request): Promise<Response> {
     isRetryable,
   );
   // Only the outcome is logged: never prompts, replies or recipient data.
-  if (source === "fallback") console.warn("santa used the fallback verdict");
+  if (source !== "model") console.warn(`santa verdict came from: ${source}`);
 
   const response: SantaResponse = { verdict };
   return Response.json(response, { headers: NO_CACHE });
