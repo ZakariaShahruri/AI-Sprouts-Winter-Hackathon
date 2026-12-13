@@ -1,7 +1,5 @@
+import { Workshop } from "@/components/Workshop";
+
 export default function Home() {
-  return (
-    <main>
-      <h1>Santa&apos;s Workshop Gift Finder</h1>
-    </main>
-  );
+  return <Workshop />;
 }

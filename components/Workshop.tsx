@@ -1,0 +1,354 @@
+"use client";
+
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+
+import { DebateStage } from "@/components/debate/DebateStage";
+import { IdeaCards } from "@/components/ideas/IdeaCards";
+import { IdeaCardsSkeleton } from "@/components/ideas/IdeaCardsSkeleton";
+import { SantaReveal } from "@/components/verdict/SantaReveal";
+import { PresetChips } from "@/components/workshop/PresetChips";
+import { RecipientForm } from "@/components/workshop/RecipientForm";
+import { useWorkshop } from "@/hooks/useWorkshop";
+import { copy } from "@/lib/copy";
+import { createFixtureSource } from "@/lib/data-source/fixture";
+import { createLiveSource } from "@/lib/data-source/live";
+import type { DataSource } from "@/lib/data-source/types";
+import { PRESETS, type Preset } from "@/lib/presets";
+import type { Recipient } from "@/lib/schemas";
+
+/**
+ * The whole app on one page: the petition, the exhibits, the hearing and the
+ * judgment. Every section renders what useWorkshop returns.
+ *
+ * Replay mode plays the recorded debates through the same UI. It is on when
+ * NEXT_PUBLIC_FORCE_DEMO_MODE is "1", when the URL has ?replay=1, or after
+ * the user picks "Watch a recorded debate" from an error.
+ */
+
+const BUTTON =
+  "nameplate cursor-pointer justify-self-start px-6 py-2 hover:bg-brass-bright disabled:cursor-not-allowed disabled:opacity-70";
+const QUIET_BUTTON =
+  "cursor-pointer justify-self-start border border-brass-bright px-6 py-2 text-label text-brass-bright caps hover:bg-surface-bench";
+
+const FORCED_REPLAY = process.env.NEXT_PUBLIC_FORCE_DEMO_MODE === "1";
+
+function replaySource(): DataSource {
+  return createFixtureSource({
+    chunkSize: 4,
+    chunkDelayMs: 35,
+    responseDelayMs: 900,
+  });
+}
+
+const noSubscribe = () => () => {};
+const urlAsksForReplay = () =>
+  new URLSearchParams(window.location.search).get("replay") === "1";
+
+function useReplayMode(): [boolean, () => void] {
+  const fromUrl = useSyncExternalStore(
+    noSubscribe,
+    urlAsksForReplay,
+    () => false,
+  );
+  const [chosen, setChosen] = useState(false);
+  return [FORCED_REPLAY || fromUrl || chosen, () => setChosen(true)];
+}
+
+function Section({
+  id,
+  children,
+  label,
+}: {
+  id: string;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      aria-label={label}
+      className="grid scroll-mt-6 gap-8 py-10"
+    >
+      {children}
+    </section>
+  );
+}
+
+function StatusLine({ children }: { children: ReactNode }) {
+  return (
+    <p
+      role="status"
+      className="justify-self-start bg-surface-paper px-6 py-3 font-display text-lede text-ink italic shadow-lamp-sm"
+    >
+      {children}
+    </p>
+  );
+}
+
+function ErrorPanel({
+  message,
+  onRetry,
+  onReplay,
+  onReset,
+}: {
+  message: string;
+  onRetry: () => void;
+  onReplay?: () => void;
+  onReset: () => void;
+}) {
+  return (
+    <div
+      role="alert"
+      className="grid gap-4 bg-surface-paper p-6 text-body text-ink shadow-lamp"
+    >
+      <p>{message}</p>
+      <div className="flex flex-wrap gap-4">
+        <button type="button" className={BUTTON} onClick={onRetry}>
+          {copy.errors.retry}
+        </button>
+        {onReplay ? (
+          <button
+            type="button"
+            className="cursor-pointer border border-ink px-6 py-2 text-label caps hover:bg-surface-wood/10"
+            onClick={onReplay}
+          >
+            {copy.errors.useReplay}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="cursor-pointer px-2 py-2 text-label text-ink-muted underline caps"
+          onClick={onReset}
+        >
+          {copy.errors.reset}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function Workshop() {
+  const [replay, enableReplay] = useReplayMode();
+  const source = useMemo(
+    () => (replay ? replaySource() : createLiveSource()),
+    [replay],
+  );
+  const workshop = useWorkshop(source);
+  const { phase, error, state } = workshop;
+
+  // The form remounts with a preset's details when one is picked.
+  const [formSeed, setFormSeed] = useState<{ key: string; value?: Recipient }>({
+    key: "blank",
+  });
+
+  // After switching to replay from an error, re-run the failed step on the
+  // recorded source (the hook picks the new source up after this render).
+  const retryAfterSwitch = useRef(false);
+  useEffect(() => {
+    if (replay && retryAfterSwitch.current) {
+      retryAfterSwitch.current = false;
+      workshop.retry();
+    }
+  }, [replay, workshop]);
+
+  // Bring each new step into view.
+  const lastPhase = useRef(phase);
+  useEffect(() => {
+    if (lastPhase.current === phase) return;
+    lastPhase.current = phase;
+    const target =
+      phase === "ideas-loading" || phase === "ideas-ready"
+        ? "exhibits"
+        : phase === "debating"
+          ? "hearing"
+          : phase === "verdict"
+            ? "judgment"
+            : undefined;
+    if (!target) return;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    document
+      .getElementById(target)
+      ?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+  }, [phase]);
+
+  const busy =
+    phase === "ideas-loading" || phase === "debating" || phase === "judging";
+  const recipient = state.recipient;
+  const gifts = workshop.ideaCardsProps.gifts;
+  const debateStarted =
+    workshop.debateStageProps.transcript.length > 0 ||
+    workshop.debateStageProps.activeElf !== undefined;
+
+  function pickPreset(preset: Preset) {
+    setFormSeed({ key: `${preset.id}-${Date.now()}`, value: preset.recipient });
+    workshop.submit(preset.recipient);
+  }
+
+  function switchToReplay() {
+    retryAfterSwitch.current = true;
+    enableReplay();
+  }
+
+  const errorMessage =
+    error?.step === "verdict"
+      ? copy.errors.santaFailed
+      : error?.step === "ideas"
+        ? copy.errors.ideasFailed
+        : copy.errors.generic;
+
+  return (
+    <main className="surface-wood min-h-screen px-4 pb-24 sm:px-6">
+      <div className="mx-auto max-w-6xl">
+        <header className="grid gap-3 py-14 text-center">
+          <p className="caps text-brass-bright">
+            The High Court of the North Pole Workshop
+          </p>
+          <h1 className="font-display text-title-1 text-surface-paper">
+            {copy.app.title}
+          </h1>
+          <p className="font-display text-lede text-brass-bright italic">
+            {copy.app.tagline}
+          </p>
+        </header>
+
+        {replay ? (
+          <p
+            role="note"
+            className="mb-4 bg-surface-paper px-6 py-3 text-body text-ink shadow-lamp-sm"
+          >
+            {copy.replay.banner}
+          </p>
+        ) : null}
+
+        <Section id="petition" label="The petition">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <RecipientForm
+              key={formSeed.key}
+              initialRecipient={formSeed.value}
+              disabled={busy}
+              onSubmit={workshop.submit}
+            />
+            <PresetChips
+              presets={PRESETS}
+              disabled={busy}
+              onPick={pickPreset}
+            />
+          </div>
+        </Section>
+
+        {error?.step === "ideas" ? (
+          <ErrorPanel
+            message={errorMessage}
+            onRetry={workshop.retry}
+            onReplay={replay ? undefined : switchToReplay}
+            onReset={workshop.reset}
+          />
+        ) : null}
+
+        {phase !== "idle" && error?.step !== "ideas" ? (
+          <Section id="exhibits" label="The exhibits">
+            {phase === "ideas-loading" ? (
+              <>
+                <StatusLine>{copy.loading.ideas}</StatusLine>
+                <IdeaCardsSkeleton count={6} />
+              </>
+            ) : gifts.length > 0 ? (
+              <>
+                <IdeaCards {...workshop.ideaCardsProps} />
+                {phase === "ideas-ready" ? (
+                  <div className="flex flex-wrap gap-4">
+                    <button
+                      type="button"
+                      className={BUTTON}
+                      onClick={workshop.startDebate}
+                    >
+                      {copy.ideas.startDebate}
+                    </button>
+                    <button
+                      type="button"
+                      className={QUIET_BUTTON}
+                      onClick={workshop.askAgain}
+                    >
+                      {copy.verdict.askAgain}
+                    </button>
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+          </Section>
+        ) : null}
+
+        {debateStarted ? (
+          <Section id="hearing" label="The hearing">
+            <DebateStage
+              {...workshop.debateStageProps}
+              recipient={recipient}
+              tally={workshop.tally}
+              onCheer={workshop.cheer}
+              onHeckle={(text) => {
+                workshop.heckle(text);
+              }}
+              controlsDisabled={!workshop.canHeckle}
+            />
+            {workshop.turnStatus === "failed" ? (
+              <button
+                type="button"
+                className={QUIET_BUTTON}
+                onClick={workshop.skipTurn}
+              >
+                Skip this turn
+              </button>
+            ) : null}
+            {phase === "judging" ? (
+              <StatusLine>{copy.loading.santa}</StatusLine>
+            ) : null}
+          </Section>
+        ) : null}
+
+        {error?.step === "verdict" ? (
+          <ErrorPanel
+            message={errorMessage}
+            onRetry={workshop.retry}
+            onReplay={replay ? undefined : switchToReplay}
+            onReset={workshop.reset}
+          />
+        ) : null}
+
+        {workshop.santaRevealProps ? (
+          <Section id="judgment" label="The judgment">
+            <SantaReveal {...workshop.santaRevealProps} />
+            <div className="flex flex-wrap gap-4">
+              <button
+                type="button"
+                className={BUTTON}
+                onClick={workshop.askAgain}
+              >
+                {copy.verdict.askAgain}
+              </button>
+              <button
+                type="button"
+                className={QUIET_BUTTON}
+                onClick={() => {
+                  workshop.reset();
+                  setFormSeed({ key: `blank-${Date.now()}` });
+                  window.scrollTo({ top: 0 });
+                }}
+              >
+                {copy.errors.reset}
+              </button>
+            </div>
+          </Section>
+        ) : null}
+      </div>
+    </main>
+  );
+}
