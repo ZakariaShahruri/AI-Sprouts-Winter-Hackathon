@@ -1,5 +1,11 @@
 # Objection, Santa!
 
+🥈 **2nd place at the AI Sprouts Winter Hackathon 2026**
+
+![Objection, Santa! Three elves argue in Santa's courtroom](docs/images/cover.png)
+
+**Try it:** https://santas-workshop-gift-finder.vercel.app
+
 Three elves argue about what to get someone for Christmas, and Santa settles it.
 
 You describe a (made up) person and a budget. The AI comes up with gift ideas that fit, then three elves, each with their own opinion about what makes a good gift, debate them live. You can shout from the gallery or cheer for an elf while they argue. At the end Santa gives each elf his ruling, picks the gift and writes it a gift tag.
@@ -70,7 +76,5 @@ Fonts:
 |---|---|
 | IM Fell English (via Google Fonts) | SIL Open Font License |
 | Spectral (via Google Fonts) | SIL Open Font License |
-
-(This list gets updated as we add things.)
 
 All recipients in the app are fictional.
